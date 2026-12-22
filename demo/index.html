@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>maidx｜用五個指標看懂 maimai 譜面</title>
+<meta name="description" content="同樣是 13，打起來可以完全是兩回事。maidx 用擊速、爆發、位移、讀星、刷鍵五個指標，描述一張 maimai 譜面的類型。">
+<link rel="icon" href="../img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* 設計 token：整頁只用這一組 */
+:root{
+  --ink:#1C1D20; --soft:#4C5563; --line:#C3D2E4; --sky:#E5F0FF; --sky-2:#D2E4FB; --white:#fff;
+  --pink:#F2679D; --pink-ink:#B4235A; --blue:#4FB8F5; --blue-ink:#1D5F94;
+  --n1:var(--pink); --n2:var(--blue); --rim:#fff; /* note 排列的圖：tap、滑星、白邊 */
+  --r:16px; --gap:16px;
+  /* 內文、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
+  --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;@media(prefers-reduced-motion:no-preference){scroll-behavior:smooth}}
+body{margin:0;background:var(--white);color:var(--ink);font:var(--w) 17px/1.75 var(--font);font-synthesis:none}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+h1,h2,h3{font-family:var(--head);font-weight:var(--bold);line-height:1.25;text-wrap:balance}
+p{text-wrap:pretty} /* 最後一行不要只剩一個字 */
+h1{font-size:clamp(33px,3.7vw,46px)}
+.ph{display:inline-block}
+.art{display:block;overflow:visible;pointer-events:none}
+h2{font-size:clamp(28px,3.4vw,40px)}
+a{color:inherit}
+img,svg,video{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--blue-ink);outline-offset:3px}
+.in{width:min(clamp(1160px,60vw,1500px),100% - 40px);margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;font-weight:var(--bold);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#3A3F47;border-color:#3A3F47}
+.btn.alt{background:var(--white);color:var(--ink)}
+.btn.alt:hover{background:var(--sky-2)}
+.btn.sm{min-height:44px;padding:0 20px;font-size:16px}
+
+/* 頁首：離開首頁畫面後才出現 */
+header{position:fixed;inset:0 0 auto;z-index:10;background:var(--white);border-bottom:2px solid var(--ink);@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
+header[inert]{transform:translateY(-110%)}
+header .in{display:flex;align-items:center;gap:28px;min-height:68px}
+header img{width:104px;height:auto}
+header nav{display:flex;gap:24px;margin-left:auto;font-size:16px}
+header nav a{text-decoration:none;padding:10px 0}
+header nav a:hover{text-decoration:underline;text-underline-offset:6px}
+header .btn{flex:none}
+
+/* 首頁：漸層取自原站右下角那塊，鋪滿這一屏，底部慢慢融進詳細頁的底色（--next 由目前的設計決定）。--note 是 note 的濃淡，1 是不淡化
+   --more 是第一屏下面再多留的一段：詳細頁不是白底時，變色都發生在這一段，首頁第一眼不會被染深 */
+.hero{--note:.55;--fit:min(88svh,94vw);--more:0px;--screen:max(100svh,600px);position:relative;height:calc(var(--screen) + var(--more));overflow-x:clip;display:grid;grid-template-rows:var(--screen);place-items:center;background:linear-gradient(115deg,#E7C7E3,#B6DEFC)}
+.deco{position:absolute;inset:0;pointer-events:none}
+.deco::after{content:"";position:absolute;inset:auto 0 0;height:var(--fade,44%);background:linear-gradient(transparent,color-mix(in srgb,var(--next) 5%,transparent) 14%,color-mix(in srgb,var(--next) 22%,transparent) 32%,color-mix(in srgb,var(--next) 52%,transparent) 52%,color-mix(in srgb,var(--next) 82%,transparent) 74%,color-mix(in srgb,var(--next) 96%,transparent) 90%,var(--next))}
+#ambient{position:absolute;inset:0;width:100%;height:var(--screen);opacity:var(--note)}
+.core{position:relative;display:grid;justify-items:center;text-align:center;padding:0 20px}
+.core img{width:clamp(210px,calc(var(--fit) * .5),520px);height:auto}
+.core h1{margin-top:clamp(14px,2.4svh,28px);font-size:clamp(28px,calc(var(--fit) * .056),60px)}
+.core p{margin-top:10px;font-size:clamp(17px,calc(var(--fit) * .02),22px);color:#333B47}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:clamp(18px,3svh,30px)}
+.down{display:grid;place-items:center;width:56px;height:48px;margin-top:clamp(8px,2svh,20px)}
+.down svg{width:34px;@media(prefers-reduced-motion:no-preference){animation:hop 1.6s ease-in-out infinite}}
+.calm .down svg{animation:none}
+@keyframes hop{50%{transform:translateY(7px)}}
+/* 吉祥物超出首頁的部分不裁掉，捲下去時才不會在融進底色的地方出現一條切邊 */
+.bot{--b:clamp(130px,25vmin,300px);position:absolute;right:calc(var(--b) * -.2);bottom:calc(var(--more) - var(--b) * .26);width:var(--b);pointer-events:none}
+.still{position:absolute;left:20px;bottom:calc(var(--more) + 20px);min-height:44px;padding:0 16px;border:0;border-radius:99px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:5px}
+.still:hover{background:var(--white)}
+.now{position:absolute;left:36px;top:28px;max-width:calc(100% - 72px);opacity:0;transition:opacity .4s;pointer-events:none;line-height:1.5;font-size:15px}
+.now b{font-family:var(--head);font-weight:var(--bold);font-size:20px;margin-right:10px}
+.now span{display:inline-block}
+.play .now{opacity:1}
+
+/* 首頁以下：素色底，沒有首頁的裝飾。詳細頁（#metrics）的版面在 designs/ */
+.page{padding-block:clamp(32px,4vw,52px) clamp(56px,7vw,92px);overflow-wrap:break-word}
+.page :is(a,button,summary){scroll-margin:24px} /* 用鍵盤倒退時，焦點框不要被固定頁首壓到 */
+#metrics{padding:0;background:var(--next)}
+.pill{width:fit-content;margin:0 auto clamp(30px,3.4vw,44px);padding:10px 34px;background:var(--ink);color:#fff;border-radius:99px;font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
+#about{background:var(--sky)}
+
+/* 雷達圖 */
+.radar text{font-family:var(--head);font-weight:var(--bold);fill:var(--ink)}
+.radar .v{font-family:var(--num);font-weight:var(--numw)}
+.radar .on{fill:var(--pink-ink)}
+.radar .shape{@media(prefers-reduced-motion:no-preference){transition:d .35s ease}}
+
+/* 詳細頁各種設計共用的元件：圓形影片、示範曲、五邊圖的說明、可展開的說明 */
+.screen{position:relative;width:100%;margin-inline:auto}
+.screen video{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;background:var(--ink);padding:10px}
+.screen .btn{position:absolute;right:0;bottom:0}
+.songs{display:grid;gap:10px}
+.songs button{display:grid;grid-template-columns:minmax(54px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;padding:8px 14px 8px 8px;border:2px solid var(--line);border-radius:var(--r);background:var(--white);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;line-height:1.35}
+.songs button:hover{border-color:var(--ink)}
+.songs [aria-pressed=true]{border-color:var(--ink);background:var(--sky)}
+.songs i{font:var(--numw) 19px/40px var(--num);padding:0 6px;text-align:center;background:var(--sky-2);border-radius:10px}
+.songs [aria-pressed=true] i{background:var(--ink);color:#fff}
+.songs span{text-wrap:balance}
+.songs small{font-size:14px;color:var(--soft)}
+.key{display:flex;gap:10px;align-items:center;justify-content:center;font-size:15px;color:var(--soft);text-wrap:balance}
+.key::before{content:"";flex:none;width:30px;border-top:3px dashed #5F7188}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-size:18px;color:var(--blue-ink)}
+summary::before{content:"+";font:var(--numw) 24px/1 var(--num)}
+details[open] summary::before{content:"\2212"}
+details p{margin:10px 0 0;max-width:44em}
+
+/* 專案介紹 */
+.why{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,60px);align-items:center}
+.page h3{font-size:clamp(23px,2.4vw,30px)}
+.why p{margin-top:14px}
+.duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.6vw,20px)}
+.duel svg{max-width:260px;margin-inline:auto}
+.duel figcaption{text-align:center;line-height:1.45}
+.duel b{display:block;font-family:var(--head);font-weight:var(--bold);font-size:18px}
+.duel span{color:var(--soft);font-size:15px}
+.how,.tool{margin-top:clamp(36px,4.5vw,60px);padding-top:clamp(28px,3.5vw,44px);border-top:2px solid var(--line)}
+.how dl{margin-top:20px}
+.how dl div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:4px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.how dt{font-size:20px}
+.how p{margin-top:20px;max-width:44em}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.tool p{margin-top:12px;color:var(--soft);max-width:36em}
+.links{display:flex;flex-wrap:wrap;gap:12px}
+/* 下載按鈕：移上去時吉祥物從底邊冒出來、把問號撞歪。大小、間距和動法照原站的 MaiMotionDemo 按鈕 */
+.mmd,.mmd:hover{position:relative;overflow:hidden;gap:0;border:0;padding-inline:26px;background:var(--ink);font-size:21px}
+.mmd .say{margin:0 17px 0 25px;white-space:nowrap}.mmd .say,.mmd .tip{font-weight:var(--w)}
+.mmd .tip{transform-origin:20% 90%}
+.mmd .peek{position:absolute;bottom:0;width:84px;height:84px;transform:translateY(105%);pointer-events:none}
+
+/* 收尾 */
+.join{background:var(--ink);color:#fff;overflow:clip}
+.join .in{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,72px)}
+.join p{margin-top:10px;color:#D2DAE5}
+.join .btn{background:#fff;color:var(--ink);border-color:#fff}
+.join .btn:hover{background:var(--sky-2);border-color:var(--sky-2)}
+.join :focus-visible{outline-color:#fff}
+
+/* 過場：切換指標或示範曲時約 0.3 秒。會移動的部分由各設計自己命名 view-transition-name */
+::view-transition{pointer-events:none}
+header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 過場時會移動的卡片不能蓋過頁首和切換列 */
+::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(*),::view-transition-new(*){animation-duration:.2s}
+
+/* 切換詳細頁設計的開關：只給 demo 比較用，不是網站的一部分 */
+.demo{position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--ink);box-shadow:0 0 0 2px #fff;color:#fff;transition:opacity .2s}
+.demo[inert]{opacity:0}
+.demo[hidden]{display:none}
+.demo button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;font:var(--numw) 22px/1 var(--num);cursor:pointer}
+.demo button:hover,.demo select:hover{background:#3A3F47}
+.demo select{height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--ink);color:inherit;font:inherit;font-size:16px;text-align:center;cursor:pointer}
+.demo #demoFont{margin-left:4px;border-left:2px solid #4C5563;border-radius:0 99px 99px 0}
+.demo :focus-visible{outline-color:#fff;outline-offset:-3px}
+
+@media(max-width:820px){
+  .why,.tool{grid-template-columns:minmax(0,1fr)}
+  .join .in{grid-template-columns:88px minmax(0,1fr)}
+  .join .btn{grid-column:1/-1}
+}
+@media(max-width:560px){
+  .demo{gap:0;max-width:calc(100vw - 6px)}.demo button{flex:none}.demo select{font-size:15px;padding:0 4px;min-width:0}#demoPick{width:9em}.demo #demoFont{width:7.9em}
+  body{font-size:16px}
+  .in{width:calc(100% - 32px)}
+  header nav{display:none}
+  header .btn{margin-left:auto}
+  .core p{font-size:16px}
+  .how dl div{grid-template-columns:minmax(0,1fr)}
+  .now{left:20px;top:18px;max-width:calc(100% - 40px)}
+  .songs button{grid-template-columns:minmax(54px,auto) minmax(0,1fr);gap:0 12px;padding:8px}.songs i{grid-row:1/3}
+  .links .btn{flex:1 1 auto;white-space:normal;text-align:center}
+}
+/* 小手機：對照圖的字不要縮到看不清楚，下載按鈕放得下一整行 */
+@media(max-width:374px){.duel text{font-size:34px}.mmd,.mmd:hover{padding-inline:14px;font-size:19px}}
+@media(max-height:680px) and (min-width:561px){.core p,.down{display:none}.core img{width:200px}.hero{--screen:max(100svh,360px)}}
+</style>
+</head>
+<body>
+<header id="bar" inert><div class="in">
+  <a href="#top" aria-label="maidx 首頁"><img src="../img/logo.svg" alt="maidx" width="560" height="277"></a>
+  <nav aria-label="頁面段落"><a href="#metrics">五個指標</a><a href="#about">專案介紹</a></nav>
+  <a class="btn sm" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener">加入 Discord</a>
+</div></header>
+
+<main id="top">
+  <section class="hero" id="hero">
+    <div class="deco" aria-hidden="true"><canvas id="ambient"></canvas></div>
+    <div class="core" id="core">
+      <img src="../img/logo.svg" alt="maidx" width="560" height="277">
+      <h1><span class="ph">同樣是 13，</span><span class="ph">打起來完全是兩回事</span></h1>
+      <p>專為 maimai 玩家做的譜面類型指標</p>
+      <div class="cta"><a class="btn" href="#metrics">看五個指標</a><a class="btn alt" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener">加入 Discord</a></div>
+      <a class="down" href="#metrics" aria-label="往下看五個指標"><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M3 3l14 13L31 3" fill="none" stroke="#1C1D20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+    <p class="now" aria-hidden="true"><b id="nowName"></b><span id="nowSong"></span></p>
+    <svg class="bot" id="bot" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="43" fill="#F3F4F6" stroke="#1C1D20" stroke-width="12"/><circle class="eye" data-x="-15" cx="-15" r="10.5" fill="#F2679D"/><circle class="eye" data-x="15" cx="15" r="10.5" fill="#4FB8F5"/></svg>
+    <button class="still" id="still" type="button">暫停動畫</button>
+  </section>
+
+  <section class="page" id="metrics" aria-label="五個指標"></section>
+
+  <section class="page" id="about"><div class="in">
+    <h2 class="pill">專案介紹</h2>
+    <div class="why">
+      <div><h3>等級只說多難，沒說難在哪</h3><p>這兩張都是 13。一張要你判斷先滑哪條星星，另一張平常輕鬆，卻會突然爆出一大段。遊戲裡看起來一樣，<span class="ph">打起來是兩種考驗。</span></p><p>maidx 參考 SDVX 的雷達圖，用五個指標把譜面的類型畫出來，讓你選歌、初見、<span class="ph">練習之前心裡有底。</span></p></div>
+      <div class="duel" id="duel"></div>
+    </div>
+    <div class="how">
+      <h3>計算方式</h3>
+      <dl id="calc"></dl>
+      <p>算出來的數值只和同等級的譜面比，5 分是平均。13 的 7 分代表它在所有 13 裡偏高，<span class="ph">不代表比 14 的譜更難。</span></p>
+    </div>
+    <div class="tool">
+      <div><h3>MaiMotionDemo</h3><p>我們開發的動作模擬工具，是免安裝的桌面程式。讀入譜面後，推算每個 note 由哪隻手處理、手會經過哪些地方，<span class="ph">「位移」就是靠它算出來的。</span></p></div>
+      <div class="links"><a class="btn mmd" id="mmd" href="https://maimotiondemo.bapu.dev/download" target="_blank" rel="noopener">MaiMotionDemo<span class="say">下載</span><span class="tip" aria-hidden="true">？</span><svg class="peek" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="38" fill="#1C1D20" stroke="#E9EDF4" stroke-width="10.5"/><circle cx="-14" cy="2" r="10" fill="#F2679D"/><circle cx="14" cy="2" r="10" fill="#4FB8F5"/></svg></a><a class="btn alt" href="https://maimotiondemo.bapu.dev" target="_blank" rel="noopener">使用手冊</a></div>
+    </div>
+  </div></section>
+
+  <section class="join"><div class="in">
+    <svg id="pal" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="42" fill="#1C1D20" stroke="#fff" stroke-width="12"/><circle class="eye" data-x="-14" cx="-14" r="10" fill="#F2679D"/><circle class="eye" data-x="14" cx="14" r="10" fill="#4FB8F5"/></svg>
+    <div><h2>你覺得哪張譜被等級騙了？</h2><p>來 Discord 告訴我們，<span class="ph">也看看指標做到哪裡了。</span></p></div>
+    <a class="btn" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener">加入 Discord</a>
+  </div></section>
+</main>
+
+<div class="demo" id="demo" role="group" aria-label="切換詳細頁設計與字體（demo 用）" inert><button id="demoPrev" type="button" aria-label="上一種設計">&lsaquo;</button><select id="demoPick" aria-label="詳細頁設計"></select><button id="demoNext" type="button" aria-label="下一種設計">&rsaquo;</button><select id="demoFont" aria-label="字體"></select></div>
+
+<script src="data.js"></script>
+<script src="fonts.js"></script>
+<script src="art.js"></script>
+<script src="detail.js"></script>
+<script src="designs/row.js"></script>
+<script src="designs/cards.js"></script>
+<script src="designs/scroll.js"></script>
+<script src="designs/dial.js"></script>
+<script src="designs/versus.js"></script>
+<script src="designs/swipe.js"></script>
+<script src="designs/pocket.js"></script>
+<script src="notes.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), {metrics, radar, esc, tail, calm} = DETAIL;
+// 計算方式取自原企劃書第三節
+const CALC = {
+  擊速: '用一段固定長度的時間，從每個拍點出發各檢查一次，取要敲最多下的那一段。both 算兩下，滑星只算星頭。',
+  爆發: '最密一段的密度，除以整首歌的平均密度。例如最密每秒 12 個、平均每秒 6 個，就是 2 倍。',
+  位移: '用 MaiMotionDemo 推算雙手的路徑，再把移動的距離加起來。',
+  讀星: '兩組以上滑星同時在進行的時間，佔整首歌多少比例。同時按下的星星算一組。',
+  刷鍵: '刷鍵的時間佔整首歌多少比例。雙手同時刷時，兩隻手分開計算再相加。',
+};
+$('calc').innerHTML = metrics.map(m => `<div><dt>${m.name}</dt><dd>${tail(CALC[m.name])}</dd></div>`).join('');
+// 兩張都是 13 的真實譜面
+$('duel').innerHTML = [[3, 2], [1, 2]].map(([i, k]) => { const s = metrics[i].songs[k];
+  return `<figure>${radar(s.v, {on: i, mini: true})}<figcaption><b>${esc(s.name)}</b><span>${s.type} ${s.diff} ${s.lv}</span></figcaption></figure>`; }).join('');
+DETAIL.start();
+if (new URLSearchParams(location.search).has('frame')) $('demo').hidden = true; // 放在手機外框裡預覽時，切換列只留外面那一條
+
+// 首頁動畫
+let onHero = true, last = -1;
+const motion = maidxMotion({
+  canvas: $('ambient'),
+  radius: (w, h) => Math.min(w * .94, h * .96) * .4825,
+  avoid: () => [$('core'), $('bot'), $('still')],
+  canPlay: () => onHero,
+  pick() { let i; do i = Math.floor(Math.random() * 5); while (i === last); last = i; const s = metrics[i].songs[Math.floor(Math.random() * 3)]; return {i, s, src: `idle/${s.clip}.json`}; },
+  onStart({i, s}) { $('nowName').textContent = metrics[i].name; $('nowSong').textContent = `${s.name}　${s.type} ${s.diff} ${s.lv}`; $('hero').classList.add('play'); },
+  onStop() { $('hero').classList.remove('play'); },
+});
+let still;
+const setStill = v => { still = v; motion.setEnabled(!v); $('hero').classList.toggle('calm', v); $('still').textContent = v ? '播放動畫' : '暫停動畫'; };
+setStill(calm.matches);
+$('still').addEventListener('click', () => setStill(!still));
+new IntersectionObserver(es => { onHero = es.at(-1).intersectionRatio > .35; $('bar').inert = $('demo').inert = onHero; }, {threshold: [0, .35, .6]}).observe($('hero'));
+
+// MaiMotionDemo 按鈕：黑色區塊的吉祥物蹲下、跳起、鑽進地板，再從按鈕裡冒出來、把問號撞歪。時間和曲線照原站；
+// 吉祥物露出不到六成時看不到它跳，就不等它，直接冒出來
+{
+  const btn = $('mmd'), say = btn.querySelector('.say'), tip = btn.querySelector('.tip'), peek = btn.querySelector('.peek'), pal = $('pal');
+  let on = false;
+  const clear = (...els) => els.forEach(e => e.getAnimations().forEach(a => a.cancel()));
+  function up() {
+    if (on) return; on = true;
+    clear(pal, tip, peek); // 先歸零再量位置
+    const b = btn.getBoundingClientRect(), w = say.getBoundingClientRect(), p = pal.getBoundingClientRect();
+    peek.style.left = w.left - b.left - btn.clientLeft + w.width / 2 - 42 + 'px';
+    if (calm.matches) { peek.style.transform = 'translateY(24%)'; return; }
+    let delay = 0;
+    if (Math.min(p.bottom, innerHeight) - Math.max(p.top, 68) > p.height * .6) {
+      const floor = pal.closest('section').getBoundingClientRect().bottom - p.bottom;
+      pal.animate([{transform: 'none', easing: 'cubic-bezier(.6,0,1,.7)'}, {transform: `translateY(${floor}px) scale(1.1,.84)`, offset: .22, easing: 'cubic-bezier(0,.55,.45,1)'}, {transform: `translateY(${-48 / 76 * p.height}px)`, offset: .48, easing: 'cubic-bezier(.55,0,1,.6)'}, {transform: `translateY(${floor}px) scale(1.06,.9)`, offset: .68, easing: 'cubic-bezier(.6,0,1,.8)'}, {transform: `translateY(${floor + p.height}px)`}], {duration: 780, fill: 'forwards'});
+      delay = 620;
+    }
+    peek.animate([{transform: 'translateY(105%)'}, {transform: 'translateY(16%)', offset: .6}, {transform: 'translateY(30%)', offset: .8}, {transform: 'translateY(24%)'}], {duration: 480, delay, easing: 'ease-out', fill: 'forwards'});
+    tip.animate([{transform: 'none'}, {transform: 'translate(3px,3px) rotate(32deg)', offset: .45}, {transform: 'translate(3px,-3px) rotate(22deg)', offset: .7}, {transform: 'translate(3px,3px) rotate(30deg)'}], {duration: 620, delay: delay + 120, easing: 'ease-out', fill: 'forwards'});
+  }
+  function down() {
+    if (!on) return; on = false; peek.style.transform = '';
+    if (calm.matches) return;
+    // 從目前的位置收回去，不是先跳回起點
+    const back = (el, frames, ms, easing) => { if (!el.getAnimations().length) return; el.getAnimations().forEach(a => a.pause()); el.animate(frames, {duration: ms, easing}).finished.then(() => clear(el), () => {}); };
+    back(peek, [{transform: 'translateY(105%)'}], 160, 'ease-in'); back(tip, [{transform: 'none'}], 160, 'ease-out');
+    back(pal, [{transform: 'translateY(-14px)', offset: .7}, {transform: 'none'}], 420, 'ease-out');
+  }
+  btn.addEventListener('pointerenter', e => e.pointerType !== 'touch' && up()); btn.addEventListener('pointerleave', down);
+  btn.addEventListener('focus', () => btn.matches(':focus-visible') && up()); btn.addEventListener('blur', down);
+}
+
+const eyes = [...document.querySelectorAll('.eye')];
+addEventListener('pointermove', e => still || eyes.forEach(c => { const r = c.ownerSVGElement.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, m = Math.min(8, d / 30);
+  c.setAttribute('cx', +c.dataset.x + dx / d * m); c.setAttribute('cy', dy / d * m); }), {passive: true});
+}
+</script>
+</body>
+</html>
