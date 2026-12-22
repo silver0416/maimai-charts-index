@@ -173,7 +173,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     function glide(a, b) {
       const k = a.dataset.form === 'tall' ? 19 / 15 : 15 / 19; // art.js 裡 tap 的半徑：直的 19、橫的 15
       const t = {id: 'glide', duration: MS, easing: SPRING}, all = (svg, s) => [...svg.querySelectorAll(s)], at = e => e.getAttribute('transform');
-      const line = e => ({d: `path("${e.getAttribute('d')}")`, strokeWidth: e.getAttribute('stroke-width')});
+      const line = e => ({d: `path("${e.getAttribute('d')}")`});
       for (const s of new Set(['mask path', ...all(b, '[data-p]').map(e => `[data-p="${e.dataset.p}"]`)])) {
         const from = all(a, s), to = all(b, s), n = Math.max(from.length, to.length), used = new Set();
         for (let j = 0; j < n; j++) {
@@ -182,7 +182,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
           // 直的圖箭頭比較多：多出來的用替身滑到同一個位置疊起來，才不會第一格就少幾個
           if (twin) { twin.removeAttribute('data-p'); e.before(twin); twin.animate({transform: [css(at(o)), css(at(e))]}, t).finished.catch(() => {}).then(() => twin.remove()); }
           else if (at(e)) e.animate({transform: [css(at(o)), css(at(e))]}, t);
-          else if (e.hasAttribute('d')) e.animate([line(o), line(e)], t);
+          else if (e.hasAttribute('d')) e.animate([{...line(o), strokeWidth: o.getAttribute('stroke-width')}, line(e)], t); // 結尾不寫粗細，才會接回正在播的動作
           else e.parentNode.animate({transform: [css(at(o.parentNode)) + `scale(${k})`, css(at(e.parentNode)) + 'scale(1)']}, t);
         }
       }

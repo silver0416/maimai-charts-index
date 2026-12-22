@@ -70,18 +70,23 @@ const ART = [
       return {ms: 1150, parts};
     },
   },
-  { // 位移：兩顆隔很遠，中間是手要走的路；動的時候沿著路衝過去、撞一下、再拉回來
-    at(p, r) { const a = p(.18, .94), b = p(1, .08), d = Math.hypot(b[0] - a[0], b[1] - a[1]); return {a, b, d, u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], from: r * 1.75, to: d - r * 2.3}; },
+  { // 位移：兩顆隔很遠，中間是手要走的路。動的時候是線在跑：收到 a 旁邊、射向 b、頂一下，再伸回原樣；兩顆只在原地被頂得彈一下
+    at(p, r) { // 線的兩頭多留一段藏在圈圈底下，頂到時才碰得到；lo、hi 是靜止時露出來的範圍（0–1）
+      const a = p(.18, .94), b = p(1, .08), d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], from = r * 1.2, len = d - r * 3;
+      return {a, b, u, from, len, lo: r * .55 / len, hi: 1 - r * .5 / len};
+    },
+    cut: (r, s, e, w = 1) => ({strokeDasharray: `${(e - s).toFixed(3)} 2`, strokeDashoffset: (-s).toFixed(3), strokeWidth: f(r * .36 * w)}), // 只畫 s 到 e 這一段
     draw(p, r) {
-      const {a, b, u, from, to} = this.at(p, r), on = s => `${f(a[0] + u[0] * s)} ${f(a[1] + u[1] * s)}`;
-      return `<path data-p="line" d="M${on(from)}L${on(to)}" pathLength="1" stroke="var(--n2)" stroke-width="${f(r * .36)}" stroke-linecap="round" fill="none"/>` + part('a', a, r, TAP) + part('b', b, r * 1.5, TAP);
+      const {a, b, u, from, len, lo, hi} = this.at(p, r), on = s => `${f(a[0] + u[0] * s)} ${f(a[1] + u[1] * s)}`, {strokeDasharray, strokeDashoffset, strokeWidth} = this.cut(r, lo, hi);
+      return `<path data-p="line" d="M${on(from)}L${on(from + len)}" pathLength="1" stroke="var(--n2)" stroke-width="${strokeWidth}" stroke-dasharray="${strokeDasharray}" stroke-dashoffset="${strokeDashoffset}" stroke-linecap="round" fill="none"/>` + part('a', a, r, TAP) + part('b', b, r * 1.5, TAP);
     },
     play(p, r) {
-      const {d, u, from, to} = this.at(p, r), end = d - r * 3.15, deg = f(Math.atan2(u[1], u[0]) * 180 / Math.PI), along = (s, k = 1) => move(u[0] * s, u[1] * s, `rotate(${deg}deg) scale(${k},${f(1 / k)}) rotate(${-deg}deg)`), cut = s => ({strokeDasharray: '1 1', strokeDashoffset: f(-Math.min(1, s / (to - from)))});
+      const {u, lo, hi} = this.at(p, r), deg = f(Math.atan2(u[1], u[0]) * 180 / Math.PI), cut = (...x) => this.cut(r, ...x);
+      const squash = k => ({transform: `rotate(${deg}deg) scale(${k},${f(1 / k)}) rotate(${-deg}deg)`}); // 順著線的方向壓扁或拉長，中心不動
       return {ms: 1050, parts: {
-        a: [{offset: 0, transform: along(0), easing: OUT}, {offset: .12, transform: along(-r * .4, .9), easing: SWING}, {offset: .27, transform: along(end * .6, 1.35), easing: OUT}, {offset: .4, transform: along(end, .86), easing: SWING}, {offset: .6, transform: along(end * .45, 1.3), easing: OUT}, {offset: .78, transform: along(-r * .15, .95)}, {offset: .9, transform: along(0)}, {offset: 1, transform: along(0)}],
-        line: [{offset: 0, ...cut(0)}, {offset: .12, ...cut(0), easing: SWING}, {offset: .27, ...cut(end * .6), easing: OUT}, {offset: .4, ...cut(end), easing: SWING}, {offset: .6, ...cut(end * .45), easing: OUT}, {offset: .78, ...cut(0)}, {offset: 1, ...cut(0)}],
-        b: [{offset: 0, transform: along(0)}, {offset: .36, transform: along(0), easing: OUT}, {offset: .46, transform: along(r * .55, .88), easing: SWING}, {offset: .68, transform: along(0)}, {offset: 1, transform: along(0)}],
+        line: [{offset: 0, ...cut(lo, hi), easing: OUT}, {offset: .15, ...cut(0, .13, 1.35), easing: IN}, {offset: .25, ...cut(.14, .72, .8), easing: 'linear'}, {offset: .31, ...cut(.5, 1, .9), easing: OUT}, {offset: .39, ...cut(.87, 1, 1.35), easing: SWING}, {offset: .57, ...cut(0, .97, .8), easing: OUT}, {offset: .74, ...cut(lo * 1.5, hi), easing: 'ease-in-out'}, {offset: .86, ...cut(lo, hi)}, {offset: 1, ...cut(lo, hi)}],
+        a: [{offset: 0, ...squash(1), easing: OUT}, {offset: .15, ...squash(.84), easing: SWING}, {offset: .29, ...squash(1.16), easing: 'ease-in-out'}, {offset: .42, ...squash(1)}, {offset: .54, ...squash(1), easing: OUT}, {offset: .62, ...squash(.86), easing: SWING}, {offset: .76, ...squash(1.08), easing: 'ease-in-out'}, {offset: .9, ...squash(1)}, {offset: 1, ...squash(1)}],
+        b: [{offset: 0, ...squash(1)}, {offset: .29, ...squash(1), easing: OUT}, {offset: .39, ...squash(.82), easing: SWING}, {offset: .55, ...squash(1.14), easing: 'ease-in-out'}, {offset: .68, ...squash(.96), easing: 'ease-in-out'}, {offset: .8, ...squash(1)}, {offset: 1, ...squash(1)}],
       }};
     },
   },
