@@ -7,8 +7,8 @@ DETAIL.add({
 .d-scroll [hidden]{display:none}
 /* 首頁融到白色之後，由白慢慢變成舞台的粉紅，分隔線也一起浮現。這一段放在 #metrics 外面，連結和網址才會對齊舞台頂端；墊在最底層，不蓋到首頁的吉祥物 */
 #metrics{margin-top:20svh}
-.d-scroll::before{content:"";position:absolute;z-index:-1;left:0;bottom:100%;width:54%;height:20svh;background:linear-gradient(#fff,var(--ink)) 100% 0/2px 100% no-repeat,linear-gradient(#fff,color-mix(in srgb,var(--pink) 5%,#fff) 14%,color-mix(in srgb,var(--pink) 22%,#fff) 32%,color-mix(in srgb,var(--pink) 52%,#fff) 52%,color-mix(in srgb,var(--pink) 82%,#fff) 74%,color-mix(in srgb,var(--pink) 96%,#fff) 90%,var(--pink))}
-.d-scroll .side{position:sticky;top:var(--bar);z-index:1;height:calc(100svh - var(--bar));background:var(--pink);border-right:2px solid var(--ink)}
+.d-scroll::before{content:"";position:absolute;z-index:-1;left:0;bottom:100%;width:54%;height:20svh;background:linear-gradient(#fff,var(--ink)) 100% 0/2px 100% no-repeat,linear-gradient(#fff,color-mix(in srgb,var(--main) 5%,#fff) 14%,color-mix(in srgb,var(--main) 22%,#fff) 32%,color-mix(in srgb,var(--main) 52%,#fff) 52%,color-mix(in srgb,var(--main) 82%,#fff) 74%,color-mix(in srgb,var(--main) 96%,#fff) 90%,var(--main))}
+.d-scroll .side{position:sticky;top:var(--bar);z-index:1;height:calc(100svh - var(--bar));background:var(--main);border-right:2px solid var(--ink)}
 .d-scroll .side :focus-visible{outline-color:var(--ink)}
 .d-scroll .stage{height:100%;padding:28px calc(var(--d) / 2 + 26px) var(--foot) clamp(28px,2.6vw,64px);container:scroll-stage/size}
 /* 影片和五邊圖斜著放，圓和五邊形的空角互相讓位，兩個都比左右並排大。--u 是舞台的單位，整個舞台跟著它縮放 */
@@ -17,9 +17,9 @@ DETAIL.add({
 .d-scroll .reel,.d-scroll .film,.d-scroll .film>*{position:absolute;inset:0;width:100%;height:100%}
 .d-scroll .film>*{object-fit:cover}
 /* 換片用的大 tap：從一個點放大到整個穿過盤面 */
-.d-scroll .hoop{position:absolute;width:260%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;scale:0;border:22cqw solid var(--pink);box-shadow:0 0 0 3cqw #fff,inset 0 0 0 3cqw #fff}
+.d-scroll .hoop{position:absolute;width:260%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;scale:0;border:22cqw solid var(--main);box-shadow:0 0 0 3cqw #fff,inset 0 0 0 3cqw #fff}
 .d-scroll .stage .btn{position:absolute;left:0;top:calc(var(--u) * 46 - 44px)}
-.d-scroll .cap{position:absolute;left:0;top:calc(var(--u) * 48);width:calc(var(--u) * 28.4);line-height:1.35}
+.d-scroll .cap{position:absolute;left:0;top:calc(var(--u) * 48);width:calc(var(--u) * 28.4);font-family:var(--font);line-height:1.35}
 .d-scroll .cap b{display:block;font:var(--bold) calc(var(--u) * 5)/1.25 var(--head)}
 .d-scroll .cap span{display:block;text-wrap:balance;font-weight:var(--bold);font-size:max(16px,var(--u) * 2.1)}
 .d-scroll .cap small{font-size:max(14px,var(--u) * 1.6)}
@@ -42,26 +42,26 @@ DETAIL.add({
 /* 章節導覽：五站排在舞台和文字的交界線上 */
 .d-scroll .rail{position:absolute;left:calc(100% + 1px - var(--d) / 2);top:0;bottom:var(--foot);display:flex;flex-direction:column;justify-content:center;gap:clamp(5px,3svh,44px)}
 .d-scroll .rail a{flex:none;display:flex;align-items:center;gap:10px;border-radius:99px;color:var(--ink);text-decoration:none;font:var(--w) max(14px,var(--d) * .27)/1.1 var(--head)}
-.d-scroll .rail i{flex:none;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;background:var(--sky);border:2px solid var(--ink)}
+.d-scroll .rail i{flex:none;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;background:var(--tint);border:2px solid var(--ink)}
 .d-scroll .rail svg{width:100%;height:100%}
 .d-scroll .rail span{flex:none;writing-mode:vertical-rl;letter-spacing:.08em}
-.d-scroll .rail a:hover i{background:var(--sky-2);scale:1.15}
+.d-scroll .rail a:hover i{background:var(--tint-2);scale:1.15}
 .d-scroll .rail [aria-current]{font-weight:var(--bold)}
 .d-scroll .rail [aria-current] i,.d-scroll .rail [aria-current]:hover i{--n1:#fff;--n2:#fff;--rim:var(--ink);background:var(--ink);scale:1.15}
 /* 文字：一段是一個指標，至少和舞台一樣高。--t 是文字這一側的單位 */
 .d-scroll .col{padding:0 clamp(20px,4vw,120px) 0 clamp(66px,6.4vw,150px);container:scroll-col/inline-size}
 .d-scroll article{--t:min(100cqi / 53,1.05svh,14px);min-height:calc(100svh - var(--bar));padding-block:calc(var(--t) * 4) calc(var(--t) * 7)}
 .d-scroll .face{display:flex;align-items:center;gap:calc(var(--t) * 3);width:fit-content}
-.d-scroll .face i{flex:none;width:calc(var(--t) * 23);height:calc(var(--t) * 23);border-radius:50%;overflow:hidden;background:var(--sky);border:2px solid var(--ink)}
+.d-scroll .face i{flex:none;width:calc(var(--t) * 23);height:calc(var(--t) * 23);border-radius:50%;overflow:hidden;background:var(--tint);border:2px solid var(--ink)}
 .d-scroll .face svg{width:100%;height:100%}
 .d-scroll h2{font-size:calc(var(--t) * 12.4);line-height:1.1;white-space:nowrap}
 .d-scroll h3{margin-top:calc(var(--t) * 2.2);font-size:clamp(24px,var(--t) * 3.5,48px)}
 .d-scroll .def{margin-top:calc(var(--t) * 1.4);font-size:clamp(17px,var(--t) * 1.9,25px)}
-.d-scroll .high{font-size:clamp(17px,var(--t) * 1.9,25px);color:var(--pink-ink)}
+.d-scroll .high{font-size:clamp(17px,var(--t) * 1.9,25px);color:var(--main-ink)}
 .d-scroll .tale{margin-top:calc(var(--t) * 1.8);color:var(--soft);font-size:clamp(16px,var(--t) * 1.7,22px);line-height:1.65}
 .d-scroll .tale p+p{margin-top:.4em}
 .d-scroll .songs{margin-top:calc(var(--t) * 2.2)}
-.d-scroll .songs button:hover:not([aria-pressed=true]) i{background:var(--blue)}
+.d-scroll .songs button:hover:not([aria-pressed=true]) i{background:var(--sub)}
 .d-scroll .songs button{font-size:clamp(16px,var(--t) * 1.55,21px);scroll-margin:90px 0}
 .d-scroll .songs small{font-size:max(14px,.8em)}
 @container scroll-col (max-width:420px){
@@ -117,12 +117,12 @@ DETAIL.add({
           <button class="btn alt sm" type="button">暫停</button>
           <p class="cap"><b></b><span></span><small></small></p>
           <div class="plot"><svg viewBox="-95.1 -100 190.2 180.9" role="img">
-            <polygon points="${ring(1)}" fill="#F3F8FF" stroke="#1C1D20" stroke-width="5" stroke-linejoin="round"/>
+            <polygon points="${ring(1)}" fill="var(--face)" stroke="#1C1D20" stroke-width="5" stroke-linejoin="round"/>
             <path d="${metrics.map((_, i) => 'M0 0L' + corner(i, 97).join(' ')).join('')}" stroke="#D2DEEC" stroke-width="1.5"/>
-            <path class="shape" d="${flat}" fill="#F2679D" stroke="#1C1D20" stroke-width="3.5" stroke-linejoin="round"/>
+            <path class="shape" d="${flat}" fill="var(--main)" stroke="#1C1D20" stroke-width="3.5" stroke-linejoin="round"/>
             <polygon points="${ring(.5)}" fill="none" stroke="#1C1D20" stroke-width="2" stroke-dasharray="5 4"/>
-            <path class="ghost" d="${flat}" fill="none" stroke="#4FB8F5" stroke-width="5" stroke-linejoin="round"/>
-            <g class="tip"><g><circle r="9.5" fill="#fff"/><circle r="6.4" fill="none" stroke="#F2679D" stroke-width="4"/><circle r="1.8" fill="#F2679D"/></g></g>
+            <path class="ghost" d="${flat}" fill="none" stroke="var(--sub)" stroke-width="5" stroke-linejoin="round"/>
+            <g class="tip"><g><circle r="9.5" fill="#fff"/><circle r="6.4" fill="none" stroke="var(--main)" stroke-width="4"/><circle r="1.8" fill="var(--main)"/></g></g>
           </svg><ul aria-hidden="true">${metrics.map(m => `<li>${m.name}<b></b></li>`).join('')}</ul></div>
           ${html.average}
         </div></div>

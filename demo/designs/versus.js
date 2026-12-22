@@ -11,18 +11,18 @@ DETAIL.add({
 
 /* 兩邊的陣地。左邊的圓盤擺高、右邊擺低，歌名補在空出來的那一頭 */
 .d-versus .side{grid-row:1}
-.d-versus .a.side{background:var(--pink);border-right:1px solid var(--ink)}
-.d-versus .b.side{grid-column:2;background:var(--blue);border-left:1px solid var(--ink)}
+.d-versus .a.side{background:var(--main);border-right:1px solid var(--ink)}
+.d-versus .b.side{grid-column:2;background:var(--sub);border-left:1px solid var(--ink)}
 .d-versus .hold{display:grid;justify-items:center;gap:calc(var(--d) * .1);height:100%;padding:calc(var(--d) * .09) 6px}
 .d-versus .a .hold{grid-template-rows:auto 1fr;padding-bottom:0}
 .d-versus .b .hold{grid-template-rows:1fr auto;padding-top:0}
 .d-versus .b .song{order:-1}
 /* 圓盤底下的凹槽：圓盤還沒滾到、或是退後的時候看得到 */
 .d-versus .slot{border-radius:50%}
-.d-versus .a .slot{background:color-mix(in srgb,var(--pink) 78%,var(--ink))}.d-versus .b .slot{background:color-mix(in srgb,var(--blue) 78%,var(--ink))}
+.d-versus .a .slot{background:color-mix(in srgb,var(--main) 78%,var(--ink))}.d-versus .b .slot{background:color-mix(in srgb,var(--sub) 78%,var(--ink))}
 .d-versus .screen{width:var(--d);margin:0;border-radius:50%;background:var(--ink)}
 .d-versus .screen video{position:relative;border:0;padding:calc(var(--d) * .024);background:none}
-.d-versus .song{align-self:center;display:grid;align-content:center;gap:4px;min-height:70px;text-align:center}
+.d-versus .song{font-family:var(--font);align-self:center;display:grid;align-content:center;gap:4px;min-height:70px;text-align:center}
 .d-versus .song b{font:var(--bold) clamp(16px,calc(var(--d) * .072),46px)/1.3 var(--head);text-wrap:balance;word-break:auto-phrase;line-break:strict}
 .d-versus .song small{display:flex;align-items:center;justify-content:center;gap:.4em;font-size:clamp(14px,calc(var(--d) * .036),22px);line-height:1.4;white-space:nowrap}
 .d-versus .song i{padding:0 .5em;border-radius:99px;background:var(--ink);color:#fff;font:var(--numw) 1.1em/1.5 var(--num)}
@@ -36,16 +36,16 @@ DETAIL.add({
 
 /* 正中間：分數站在自己的陣地上，底下是推來推去的前線。往外多疊 1px，相鄰的同色才不會露出縫 */
 .d-versus .mid{grid-area:2/1/auto/-1;display:grid;grid-template-rows:auto auto 1fr;margin-top:-1px}
-.d-versus .nums{position:relative;display:flex;align-items:baseline;padding-block:.2em .06em;background:var(--blue);font:var(--numw) var(--num-size)/1 var(--num)}
-.d-versus .nums::before,.d-versus .field::before{content:"";position:absolute;inset:0 calc(50% - 1px) 0 0;background:var(--pink);border-right:2px solid var(--ink)}
+.d-versus .nums{position:relative;display:flex;align-items:baseline;padding-block:.2em .06em;background:var(--sub);font:var(--numw) var(--num-size)/1 var(--num)}
+.d-versus .nums::before,.d-versus .field::before{content:"";position:absolute;inset:0 calc(50% - 1px) 0 0;background:var(--main);border-right:2px solid var(--ink)}
 .d-versus .nums b{position:relative;display:flex;justify-content:center;flex:1;width:0}
 .d-versus .nums span{flex:none;transform-origin:50% 90%}
 .d-versus .nums .lo{font-size:.72em}
-.d-versus .field{position:relative;height:calc(var(--u) * .13);margin-top:-1px;background:var(--blue)}
+.d-versus .field{position:relative;height:calc(var(--u) * .13);margin-top:-1px;background:var(--sub)}
 .d-versus .field::before{border:0}
 /* 橫的那一段由方框自己的上緣決定，才會對齊像素；多邊形往上多留 4px，只負責切左右 */
 .d-versus .field i{position:absolute;inset:0;background:var(--ink);clip-path:polygon(calc(50% - 1px) 4px,calc(50% - 1px) -4px,var(--p) -4px,var(--p) 0,var(--q) 100%,30% 100%,30% 4px)}
-.d-versus .field i+i{top:2px;background:var(--pink);clip-path:polygon(0 4px,0 -4px,calc(var(--p) - var(--f)) -4px,calc(var(--p) - var(--f)) 0,calc(var(--q) - var(--e)) 100%,0 100%,0 4px)}
+.d-versus .field i+i{top:2px;background:var(--main);clip-path:polygon(0 4px,0 -4px,calc(var(--p) - var(--f)) -4px,calc(var(--p) - var(--f)) 0,calc(var(--q) - var(--e)) 100%,0 100%,0 4px)}
 .d-versus .field::after{content:"";position:absolute;left:calc(50% - 1.5px);inset-block:2px -10px;border-left:3px dashed var(--ink)}
 .d-versus .panel{display:grid;justify-items:center;align-content:center;padding-block:14px 20px;border-top:2px solid var(--ink);background:var(--white)}
 .d-versus .key{margin-bottom:6px;font-size:clamp(15px,calc(var(--u) * .034),24px)}.d-versus .key::before{border-color:var(--ink)}
@@ -55,19 +55,19 @@ DETAIL.add({
 .d-versus .plot{position:absolute;left:50%;top:calc(var(--u) * .495);width:calc(var(--u) * .572);translate:-50% -50%;overflow:visible}
 .d-versus .plot *{stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .d-versus .plot text{display:none;fill:var(--ink);font:var(--bold) 17px/1 var(--head);text-anchor:middle}
-.d-versus .rim{fill:var(--sky);stroke:var(--ink);stroke-width:2}
+.d-versus .rim{fill:var(--tint);stroke:var(--ink);stroke-width:2}
 .d-versus .spoke{stroke:var(--line);stroke-width:2;fill:none}
 .d-versus .spoke.on{stroke:var(--ink);stroke-width:2.5}
 .d-versus .avg{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:6 5}
-.d-versus .fa{fill:var(--pink)}.d-versus .fb{fill:var(--blue)}.d-versus .fc{fill:var(--white)}
+.d-versus .fa{fill:var(--main)}.d-versus .fb{fill:var(--sub)}.d-versus .fc{fill:var(--white)}
 .d-versus .edge{fill:none;stroke:var(--ink);stroke-width:2.5}
 .d-versus .dot{stroke:var(--ink);stroke-width:2.5}.d-versus .dot>*{scale:.62}.d-versus .dot.on>*{scale:1.25}
 .d-versus .metrics button{position:absolute;display:grid;justify-items:center;gap:2px;width:calc(var(--u) * .17);padding:0;border:0;background:none;color:var(--ink);font:var(--bold) clamp(16px,calc(var(--u) * .042),30px)/1.25 var(--head);white-space:nowrap;cursor:pointer}
 .d-versus .metrics i{width:calc(var(--u) * .15);aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;background:var(--white);overflow:hidden}
 .d-versus .metrics svg{width:100%;height:100%}
-.d-versus .metrics button:hover i{background:var(--sky-2)}
+.d-versus .metrics button:hover i{background:var(--tint-2)}
 .d-versus .metrics button[aria-pressed=true] i{background:var(--ink);--rim:var(--ink)}
-.d-versus .metrics button:focus-visible{outline:0}.d-versus .metrics button:focus-visible i{outline:3px solid var(--blue-ink);outline-offset:3px}
+.d-versus .metrics button:focus-visible{outline:0}.d-versus .metrics button:focus-visible i{outline:3px solid var(--focus);outline-offset:3px}
 .d-versus .metrics button:nth-child(1){left:50%;top:0;translate:-50% 0}
 .d-versus .metrics button:nth-child(2){right:3%;top:37%}
 .d-versus .metrics button:nth-child(3){right:14%;bottom:0}
@@ -132,8 +132,8 @@ DETAIL.add({
 }
 /* 游標移到一側：那一側往前，另一側退後，五邊圖也只留那一張的形狀 */
 @media(hover:hover){
-  .d-versus .stage:has(.a.side:hover) .fc{fill:var(--pink)}.d-versus .stage:has(.a.side:hover) .fb{fill:var(--sky)}
-  .d-versus .stage:has(.b.side:hover) .fc{fill:var(--blue)}.d-versus .stage:has(.b.side:hover) .fa{fill:var(--sky)}
+  .d-versus .stage:has(.a.side:hover) .fc{fill:var(--main)}.d-versus .stage:has(.a.side:hover) .fb{fill:var(--tint)}
+  .d-versus .stage:has(.b.side:hover) .fc{fill:var(--sub)}.d-versus .stage:has(.b.side:hover) .fa{fill:var(--tint)}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   .d-versus .side:hover .screen{scale:1.02}

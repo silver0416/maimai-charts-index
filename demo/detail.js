@@ -29,9 +29,9 @@ function radar(v, {on = -1, mini = false} = {}) {
     ? (m, i) => { const c = i === on, [x, y] = [[0, c ? -146 : -114], [140, c ? -36 : -20], [76, 116], [-76, 116], [-140, c ? -36 : -20]][i]; return `<g text-anchor="middle"><text class="${c ? 'on' : ''}" x="${x}" y="${y}" font-size="30">${m.name}</text>${c ? `<text class="v on" x="${x}" y="${y + 34}" font-size="36">${v[i].toFixed(1)}</text>` : ''}</g>`; }
     : (m, i) => { const c = i === on ? 'on' : '', [x, y] = [[0, -118], [128, -22], [74, 118], [-74, 118], [-128, -22]][i]; return `<g text-anchor="middle"><text class="${c}" x="${x}" y="${y - 14}" font-size="17">${m.name}</text><text class="v ${c}" x="${x}" y="${y + 9}" font-size="${c ? 25 : 20}">${v[i].toFixed(1)}</text></g>`; };
   return `<svg class="radar" viewBox="${mini ? '-178 -178 356 336' : '-160 -154 320 288'}" role="img" aria-label="${metrics.map((m, i) => m.name + ' ' + v[i]).join('、')}">
-    <polygon points="${ring(1)}" fill="#F3F8FF" stroke="#8FA3BC" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="${ring(1)}" fill="var(--face)" stroke="#8FA3BC" stroke-width="2" stroke-linejoin="round"/>
     ${metrics.map((_, i) => `<path d="M0 0L${corner(i).join(' ')}" stroke="#D2DEEC" stroke-width="1.5"/>`).join('')}
-    <path class="shape" d="${shape(v)}" fill="#F9B8D1" stroke="#D93F7D" stroke-width="3.5" stroke-linejoin="round"/>
+    <path class="shape" d="${shape(v)}" fill="var(--main-soft)" stroke="var(--main-line)" stroke-width="3.5" stroke-linejoin="round"/>
     <polygon points="${ring(.5)}" fill="none" stroke="#5F7188" stroke-width="2" stroke-dasharray="5 4"/>
     ${metrics.map(label).join('')}
   </svg>`;
@@ -105,16 +105,19 @@ function go(next, {to = 'push', fade = true} = {}) {
   return fade ? smooth(draw) : Promise.resolve(draw());
 }
 // 過場約 0.3 秒（時間寫在 index.html 的 ::view-transition）。回傳的 promise 在畫面更新後完成，要移動焦點就等它
+// ripple 是換顏色時用的：整頁當一張圖，由它決定新畫面怎麼蓋上來
+const page = document.documentElement;
 let moving = null;
-function smooth(run) {
+function smooth(run, ripple) {
   if (calm.matches || !document.startViewTransition) { run(); return Promise.resolve(); }
+  page.classList.toggle('ripple', !!ripple);
   const t = moving = document.startViewTransition(run);
-  t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; });
+  t.ready.then(ripple).catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) { moving = null; page.classList.remove('ripple'); } });
   return t.updateCallbackDone;
 }
 // 過場中點擊會落在整頁上而不是按鈕上：直接結束過場，把這一下交給底下的東西，不用等它播完
 addEventListener('click', async e => {
-  if (!moving || !e.isTrusted || e.target !== document.documentElement) return;
+  if (!moving || !e.isTrusted || e.target !== page) return;
   const t = moving; t.skipTransition(); await t.finished.catch(() => {});
   document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a, summary, [role=tab]')?.click();
 });
@@ -133,13 +136,23 @@ function use(id) {
 const slugAt = () => metrics.findIndex(m => '#' + m.slug === location.hash);
 function start() {
   root = $('metrics'); sheet = document.head.appendChild(document.createElement('style'));
-  $('demoPick').innerHTML = designs.map((d, n) => `<option value="${d.id}">設計${n + 1} ${d.name}</option>`).join('');
+  $('demoPick').innerHTML = designs.map(d => `<option value="${d.id}"></option>`).join('');
+  const tight = matchMedia('(max-width:560px)'), label = () => designs.forEach((d, n) => { $('demoPick').options[n].textContent = `${tight.matches ? '' : '設計'}${n + 1} ${d.name}`; }); // 手機放不下，只寫編號
+  label(); tight.addEventListener('change', label);
   // 停到第 i 個指標該看的位置。捲動型的設計各指標在不同高度，由它自己決定
   const land = i => i >= 0 && view.reveal ? view.reveal(i) : root.scrollIntoView({behavior: 'instant'});
   // 換設計時高度會變：已經在看詳細頁的話，過場裡就直接停到同一個指標，不會先換再跳
   const change = id => smooth(() => { const here = root.getBoundingClientRect().top < innerHeight * .5, i = state.i; use(id); history.replaceState(null, '', url()); if (here) land(i); });
   $('demoPick').addEventListener('change', e => change(e.target.value));
   for (const [id, step] of [['demoPrev', -1], ['demoNext', 1]]) $(id).addEventListener('click', () => change(designs[(designs.indexOf(cur) + step + designs.length) % designs.length].id));
+  // 粉藍對調：新的顏色從按鈕蓋過整頁。藍色記在網址的 color=blue，重新整理或傳給別人都一樣
+  $('demoTone').addEventListener('click', () => {
+    const r = $('demoTone').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    smooth(() => {
+      const blue = page.dataset.main !== 'blue', u = new URL(location);
+      page.dataset.main = blue ? 'blue' : 'pink'; blue ? u.searchParams.set('color', 'blue') : u.searchParams.delete('color'); history.replaceState(history.state, '', u);
+    }, () => page.animate({clipPath: [0, far].map(d => `circle(${d}px at ${x}px ${y}px)`)}, {duration: 450, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)'}));
+  });
   const i = slugAt(); if (i >= 0) state = {i, k: 0};
   use(new URLSearchParams(location.search).get('design'));
   if (i >= 0) land(i);

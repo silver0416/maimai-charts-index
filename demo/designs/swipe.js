@@ -8,10 +8,10 @@ DETAIL.add({
   --h:max(600px,100svh - 188px - var(--w1)/2);--u:min((100vw - 2*var(--peek) - 2*var(--gap))/1296,var(--h)/652);--t:clamp(16px,17*var(--u),23px);
   --side:calc(var(--peek) + 16px);--col:max(264px,280*var(--u));--d:calc(var(--col) - 280*var(--u));--x:calc(var(--side) + var(--col) + 370*var(--u));--name:max(130px,220*var(--u) - var(--d));--ask:max(22px,30*var(--u));--disc:calc(330*var(--u));--right:calc(28*var(--u));--in:620deg;--out:-364deg;--at:85% 75%;--far:80%;
   position:relative;isolation:isolate;display:flex;flex-direction:column;gap:14px;padding:16px 0 84px;timeline-scope:--swipe-deck}
-.d-swipe .p0{--bg:var(--pink);--fg:var(--ink);--n1:#fff;--n2:#fff;--rim:var(--pink-ink);--aw:760;--ax:-130;--ay:-28}
+.d-swipe .p0{--bg:var(--main);--fg:var(--ink);--n1:#fff;--n2:#fff;--rim:var(--main-ink);--aw:760;--ax:-130;--ay:-28}
 .d-swipe .p1{--bg:var(--ink);--fg:#fff;--aw:760;--ax:-70;--ay:20}
-.d-swipe .p2{--bg:var(--sky-2);--fg:var(--ink);--aw:660;--ax:30;--ay:20}
-.d-swipe .p3{--bg:var(--blue);--fg:var(--ink);--n1:#fff;--n2:#fff;--rim:var(--blue-ink);--aw:700;--ax:-138;--ay:5}
+.d-swipe .p2{--bg:var(--tint-2);--fg:var(--ink);--aw:660;--ax:30;--ay:20}
+.d-swipe .p3{--bg:var(--sub);--fg:var(--ink);--n1:#fff;--n2:#fff;--rim:var(--sub-ink);--aw:700;--ax:-138;--ay:5}
 .d-swipe .p4{--bg:#fff;--fg:var(--ink);--aw:800;--ax:-72;--ay:-10}
 
 .d-swipe .deck{display:flex;gap:var(--gap);padding-inline:calc(var(--peek) + var(--gap));overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;scroll-timeline:--swipe-deck inline}
@@ -42,7 +42,7 @@ DETAIL.add({
 
 .d-swipe .plot{grid-area:3/1;align-self:end}
 .d-swipe .radar text{fill:var(--fg)}
-.d-swipe .radar .on{fill:var(--pink-ink);stroke:#fff;stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.d-swipe .radar .on{fill:var(--main-ink);stroke:#fff;stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .d-swipe .key{color:var(--fg);font-size:max(14px,.88em);line-height:1.6;white-space:nowrap}
 .d-swipe .key::before{border-color:currentColor}
 .d-swipe .songs{grid-area:3/2;grid-auto-rows:1fr;line-break:strict}
@@ -63,7 +63,7 @@ DETAIL.add({
 .d-swipe .tabs svg{position:absolute;right:-13%;top:-7%;width:70%;height:auto}
 .d-swipe .tabs span{position:relative}
 .d-swipe .tabs [aria-selected=true]{outline:3px solid var(--ink);outline-offset:3px}
-.d-swipe .tabs :focus-visible{outline:3px solid var(--blue-ink);outline-offset:3px}
+.d-swipe .tabs :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .d-swipe .arrow{width:52px;height:52px;padding:0}
 .d-swipe .arrow svg{width:13px;stroke:currentColor}
 .d-swipe .arrow:disabled{border-color:var(--line);background:var(--white);color:var(--line);cursor:default}

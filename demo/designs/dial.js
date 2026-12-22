@@ -16,10 +16,10 @@ DETAIL.add({
   css: `
 .d-dial{--u:min((100vw - 80px) / 1330,(100svh - 168px) / 767);--R:${u(250)};--b:max(22px,${u(44)});--orbit:calc(var(--R) + var(--b) + ${u(8)});--lit:1.45;--t:var(--u);--stroke:max(3px,${u(4)});
   --plate:#292B30;--dim:#C3D2E4;--edge:#8FA3BC;
-  overflow-x:clip;color:var(--sky);padding:20px 0 84px}
+  overflow-x:clip;color:var(--tint);padding:20px 0 84px}
 .d-dial :focus-visible{outline-color:#fff}
 .d-dial .stage{display:grid;grid-template-columns:${u(698)} ${u(632)};justify-content:center}
-.d-dial .pill{position:absolute;z-index:1;left:0;top:0;margin:0;background:var(--sky);color:var(--ink);font-size:${t(25, 20)};padding:.3em 1em}
+.d-dial .pill{position:absolute;z-index:1;left:0;top:0;margin:0;background:var(--tint);color:var(--ink);font-size:${t(25, 20)};padding:.3em 1em}
 
 /* 轉盤：圓心是 .hub，所有東西都從圓心量 */
 .d-dial .dial{position:relative;z-index:1;height:${u(767)}}
@@ -28,9 +28,9 @@ DETAIL.add({
 .d-dial .plate{position:absolute;left:calc(var(--R) * -1.25);top:calc(var(--R) * -1.25);width:calc(var(--R) * 2.5);height:calc(var(--R) * 2.5);max-width:none;overflow:visible;pointer-events:none}
 .d-dial .plate *{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .d-dial .plate .body{fill:var(--plate);pointer-events:auto;cursor:grab}
-.d-dial .plate .face{fill:var(--ink);stroke:var(--sky);stroke-width:var(--stroke)}
+.d-dial .plate .face{fill:var(--ink);stroke:var(--tint);stroke-width:var(--stroke)}
 .d-dial .plate .axis{stroke:#4C5563;stroke-width:calc(var(--stroke) / 2)}
-.d-dial .plate .shape{fill:#7D2149;stroke:var(--pink);stroke-width:calc(var(--stroke) + 1px)}
+.d-dial .plate .shape{fill:var(--main-deep);stroke:var(--main);stroke-width:calc(var(--stroke) + 1px)}
 .d-dial .plate .avg{stroke:var(--dim);stroke-width:calc(var(--stroke) / 2);stroke-dasharray:calc(var(--stroke) * 1.8)}
 .d-dial .plate .beam{stroke:#fff;stroke-width:var(--stroke);stroke-linecap:butt}
 /* 指針不跟著轉，永遠指著文字 */
@@ -41,13 +41,13 @@ DETAIL.add({
 .d-dial .tab span{position:absolute;z-index:-1;left:50%;top:50%;display:flex;gap:.4em;align-items:baseline;white-space:nowrap}
 .d-dial .tab b{font:var(--numw) 1.2em/1 var(--num);color:#fff}
 /* 轉到位時從按鈕外緣擴出去的一圈 */
-.d-dial .tab::before{content:"";box-sizing:border-box;position:absolute;left:0;top:calc(var(--b) * -.45);width:calc(var(--b) * 2 * var(--lit));height:calc(var(--b) * 2 * var(--lit));border:4px solid var(--pink);border-radius:50%;opacity:0;pointer-events:none}
+.d-dial .tab::before{content:"";box-sizing:border-box;position:absolute;left:0;top:calc(var(--b) * -.45);width:calc(var(--b) * 2 * var(--lit));height:calc(var(--b) * 2 * var(--lit));border:4px solid var(--main);border-radius:50%;opacity:0;pointer-events:none}
 .d-dial .drag,.d-dial .drag *{cursor:grabbing!important}
 @media(hover:hover){.d-dial .tab:hover{color:#fff}.d-dial .tab:hover i{border-color:#fff}.d-dial .tab:hover:not([aria-selected=true]) i{scale:1.12}}
 .d-dial .tab:focus-visible{outline:none}
 .d-dial .tab:focus-visible i{outline:3px solid #fff;outline-offset:4px}
 .d-dial .tab[aria-selected=true]{z-index:1}
-.d-dial .tab[aria-selected=true] i{scale:var(--lit);translate:calc(var(--b) * (var(--lit) - 1)) 0;background:var(--pink);border-color:#fff;--n1:#fff;--n2:#fff;--rim:#B4235A}
+.d-dial .tab[aria-selected=true] i{scale:var(--lit);translate:calc(var(--b) * (var(--lit) - 1)) 0;background:var(--main);border-color:#fff;--n1:#fff;--n2:#fff;--rim:var(--main-ink)}
 .d-dial .tab[aria-selected=true] span{opacity:0} /* 被選的名稱和分數放大寫在文字欄 */
 
 /* 文字欄 */
@@ -55,14 +55,14 @@ DETAIL.add({
 .d-dial .say{grid-area:2/1/3/3;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
 .d-dial .say>:nth-child(n+3){grid-column:1/-1}
 .d-dial .name{font:var(--bold) ${t(36, 24)}/${u(56)} var(--head);color:#fff;white-space:nowrap}
-.d-dial .name b{margin-left:.3em;font:var(--numw) 1.28em/1 var(--num);color:var(--pink)}
-.d-dial .key{justify-content:flex-start;margin-left:${u(28)};font:var(--w) ${t(16, 14)}/1.4 var(--font);color:var(--dim)}
+.d-dial .name b{margin-left:.3em;font:var(--numw) 1.28em/1 var(--num);color:var(--main)}
+.d-dial .key{justify-content:flex-start;margin-left:${u(28)};font:var(--w) ${t(16, 14)}/1.4 var(--read);color:var(--dim)}
 .d-dial .key::before{border-color:var(--dim)}
 .d-dial h3{margin-top:${u(8)};font-size:${t(46, 28)};color:#fff}
 .d-dial .def{margin-top:${u(14)};font-size:${t(20, 17)}}
 .d-dial .high{font-size:${t(18, 16)};color:var(--dim)}
 .d-dial details{grid-area:3/1/4/3;margin-top:${u(8)};font-size:${t(18, 16)}}
-.d-dial summary{width:fit-content;font-size:${t(18, 17)};color:var(--blue)}
+.d-dial summary{width:fit-content;font-size:${t(18, 17)};color:var(--sub)}
 .d-dial summary::before{font-size:1.4em}
 
 /* 影片的底是純黑，用「取比較亮的」疊在底色上，黑底就不見了，只剩 note 浮在頁面上。白環佔影片的 81%。
@@ -74,12 +74,12 @@ DETAIL.add({
 .d-dial .side .btn{min-height:${t(44, 44)};font-size:${t(16, 16)};background:var(--ink);color:#fff;border-color:var(--edge)}
 .d-dial .side .btn:hover{background:#3A3F47}
 .d-dial .songs{width:100%}
-.d-dial .songs button{grid-template-columns:minmax(${t(56, 54)},auto) minmax(0,1fr);gap:0 ${t(14, 12)};min-height:${t(64, 60)};padding:6px 12px 6px 8px;border-color:#5F7188;background:var(--ink);color:var(--sky);font-size:${t(17, 16)}}
+.d-dial .songs button{grid-template-columns:minmax(${t(56, 54)},auto) minmax(0,1fr);gap:0 ${t(14, 12)};min-height:${t(64, 60)};padding:6px 12px 6px 8px;border-color:#5F7188;background:var(--ink);color:var(--tint);font-size:${t(17, 16)}}
 .d-dial .songs span{text-wrap:balance}
 .d-dial .songs button:hover{border-color:#fff}
 .d-dial .songs i{grid-row:1/3;background:#3A3F47;color:#fff;font-size:${t(20, 19)};line-height:2}
 .d-dial .songs small{color:var(--dim);font-size:${t(15, 14)}}
-.d-dial .songs [aria-pressed=true]{border-color:var(--sky);background:var(--sky);color:var(--ink)}
+.d-dial .songs [aria-pressed=true]{border-color:var(--tint);background:var(--tint);color:var(--ink)}
 .d-dial .songs [aria-pressed=true] i{background:var(--ink)}
 .d-dial .songs [aria-pressed=true] small{color:var(--soft)}
 

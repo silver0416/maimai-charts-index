@@ -9,14 +9,14 @@ DETAIL.add({
   css: `
 /* 卡片和面板要對得上，尺寸都由同一組數字算：--W 內容寬、--t 標題、--h 直卡高、--b 橫條高、--card 直卡寬、--s 游標移上去時往外長多少 */
 .d-cards{--W:calc(100vw - clamp(32px,8vw,96px));--t:clamp(28px,6vw,48px);--g:12px;--b:clamp(92px,(100svh - 264px)/5,190px);--pad:clamp(20px,5vw,44px);--s:6px;
-  --n1:#fff;--n2:#fff;--rim:var(--pink-ink)}
+  --n1:#fff;--n2:#fff;--rim:var(--main-ink)}
 .d-cards .in{width:var(--W);padding-block:24px 56px}
 .d-cards h2{margin-bottom:16px;font-size:var(--t)}
 .d-cards .cards{display:grid;gap:var(--g)}
-.d-cards .card{border-radius:var(--r);background:var(--pink)}
+.d-cards .card{border-radius:var(--r);background:var(--main)}
 .d-cards .bar{display:block;position:relative;width:100%;height:var(--b);padding:0;border:0;border-radius:var(--r);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 /* 底色比按鈕大一圈，平常用 clip-path 收著，移上去才放出來：卡片長大，旁邊的卡不會動 */
-.d-cards .face{position:absolute;inset:calc(var(--s)*-1);background:var(--pink);clip-path:inset(var(--s) round var(--r));@media(prefers-reduced-motion:no-preference){transition:clip-path .2s cubic-bezier(.2,1.5,.4,1)}}
+.d-cards .face{position:absolute;inset:calc(var(--s)*-1);background:var(--main);clip-path:inset(var(--s) round var(--r));@media(prefers-reduced-motion:no-preference){transition:clip-path .2s cubic-bezier(.2,1.5,.4,1)}}
 .d-cards .pic{position:absolute;right:var(--s);top:calc(var(--s) - var(--b)*.16);width:calc(var(--b)*1.65)}
 .d-cards .pic svg{width:100%;height:auto}
 .d-cards .tag{position:absolute;left:calc(var(--s) + var(--pad));top:50%;translate:0 -50%;font:var(--bold) clamp(34px,8vw,64px)/1 var(--head);white-space:nowrap;transform-origin:0 50%;@media(prefers-reduced-motion:no-preference){transition:transform .2s cubic-bezier(.2,1.5,.4,1)}}
@@ -43,13 +43,13 @@ DETAIL.add({
 .d-cards .key,.d-cards summary{color:var(--ink)}
 .d-cards .key{font-size:clamp(14px,1.05cqi,18px)}
 .d-cards .key::before{border-color:var(--ink)}
-.d-cards .radar .on{fill:var(--pink-ink);stroke:#fff;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
+.d-cards .radar .on{fill:var(--main-ink);stroke:#fff;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
 .d-cards .songs{align-content:start;container-type:inline-size}
 .d-cards .songs button{font-size:clamp(16px,3.4cqi,20px)}
 /* 窄的時候難度移到歌名下面，歌名才不會被擠成三行 */
 @container(max-width:440px){.d-cards .songs button{grid-template-columns:minmax(54px,auto) minmax(0,1fr);row-gap:0}.d-cards .songs i{grid-row:1/3}.d-cards .songs small{grid-column:2}}
 .d-cards .songs button:not(:hover,[aria-pressed=true]){border-color:var(--white)}
-.d-cards .on .face{background:#F9B8D1;clip-path:inset(var(--s) round var(--r) var(--r) 0 0)}
+.d-cards .on .face{background:var(--main-soft);clip-path:inset(var(--s) round var(--r) var(--r) 0 0)}
 @container(min-width:480px){
   .d-cards .body{grid-template:"text songs" auto "plot clip" auto "more more" auto/minmax(0,1fr) minmax(0,1fr);gap:22px 28px;padding-top:28px}
   .d-cards .text{grid-area:text}.d-cards .songs{grid-area:songs}.d-cards .plot{grid-area:plot}.d-cards .screen{grid-area:clip}.d-cards details{grid-area:more}
@@ -73,7 +73,7 @@ DETAIL.add({
   .d-cards .open .bar{--y:calc(var(--n)*(var(--b) + var(--gb)));grid-area:1/2;align-self:start;margin-block:var(--y) calc((4 - var(--n))*(var(--b) + var(--gb)));position:sticky;top:calc(90px + var(--y))}
   .d-cards .open .bar .tag{font-size:max(20px,var(--W)*.024)}
   .d-cards .on .face{clip-path:inset(var(--s) round var(--r))}
-  .d-cards .panel{grid-area:1/1;min-height:var(--h);border-radius:var(--r);background:var(--pink);overflow:clip}
+  .d-cards .panel{grid-area:1/1;min-height:var(--h);border-radius:var(--r);background:var(--main);overflow:clip}
   .d-cards .close{display:inline-flex;position:absolute;z-index:1;right:14px;top:14px;width:44px;padding:0}
   /* note 飛出直卡範圍時從內容後面經過，不蓋到字 */
   .d-cards .body{position:relative;min-height:var(--h);padding:20px 28px 14px;align-content:start;pointer-events:none} /* 游標要碰得到底下那張 note 圖 */
@@ -102,7 +102,7 @@ DETAIL.add({
 /* 過場。框是一塊真的在改變寬高的粉紅，圓角一路都對；內容用原尺寸貼在框的左上角、由框切掉，所以不會被拉扁。
    框外那圈底色讓交錯的卡片之間永遠隔著一條縫 */
 .d-cards .card{view-transition-name:var(--box);view-transition-class:cards-box cards-fold}
-:root:active-view-transition .d-cards .card{border-radius:0} /* 這時圓角由外框負責；自己也圓的話，收起時角上會露出舊的淺粉 */
+:root:active-view-transition:not(.ripple) .d-cards .card{border-radius:0} /* 這時圓角由外框負責；自己也圓的話，收起時角上會露出舊的淺粉 */
 @media ${WIDE}{
   .d-cards .card{view-transition-name:none}
   .d-cards .bar,.d-cards .panel{view-transition-name:var(--box);view-transition-class:cards-box;view-transition-group:contain}
@@ -116,7 +116,7 @@ DETAIL.add({
   }
 }
 ::view-transition-group(.cards-box),::view-transition-group(.cards-in),::view-transition-group(cards-next){animation-duration:${MS}ms;animation-timing-function:${SPRING}}
-::view-transition-group(.cards-box){z-index:1;border-radius:var(--r);background:var(--pink);box-shadow:0 0 0 8px var(--next)}
+::view-transition-group(.cards-box){z-index:1;border-radius:var(--r);background:var(--main);box-shadow:0 0 0 8px var(--next)}
 ::view-transition-group(.cards-low),::view-transition-group(.cards-lit){z-index:0}
 ::view-transition-group(.cards-top){z-index:2}
 ::view-transition-image-pair(.cards-box){overflow:clip;border-radius:var(--r)}

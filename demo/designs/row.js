@@ -6,12 +6,12 @@ DETAIL.add({
 .d-row .keys{--d:clamp(84px,min(8.4vw,72px + 3vw),150px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2.2vw,30px);padding-block:12px}
 .d-row .keys button{position:relative;min-height:clamp(66px,6.4vw,clamp(92px,5vw,120px));border:2px solid var(--ink);border-radius:var(--r);background:var(--white);box-shadow:0 6px 0 var(--ink);color:var(--ink);font:var(--bold) clamp(20px,1.9vw,34px)/1 var(--head);padding:0 calc(var(--d) - 8px) 15px 16px;display:flex;align-items:flex-end;cursor:pointer;transition:background-color .12s;@media(prefers-reduced-motion:no-preference){transition:background-color .12s,transform .12s,box-shadow .12s}}
 /* note 的圖放在一整顆圓裡，比按鈕高，疊在右側並凸出外框 */
-.d-row .keys i{position:absolute;right:-8px;top:calc(50% - var(--d) / 2);width:var(--d);height:var(--d);border:2px solid var(--ink);border-radius:50%;background:var(--sky);overflow:hidden}
+.d-row .keys i{position:absolute;right:-8px;top:calc(50% - var(--d) / 2);width:var(--d);height:var(--d);border:2px solid var(--ink);border-radius:50%;background:var(--tint);overflow:hidden}
 .d-row .keys svg{width:100%;height:100%}
 .d-row .keys span{position:relative}
-.d-row .keys button:hover{background:var(--sky-2)}
+.d-row .keys button:hover{background:var(--tint-2)}
 .d-row .keys button:active,.d-row .keys [aria-selected=true]{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
-.d-row .keys [aria-selected=true],.d-row .keys [aria-selected=true]:hover{background:var(--pink)}
+.d-row .keys [aria-selected=true],.d-row .keys [aria-selected=true]:hover{background:var(--main)}
 .d-row .keys [aria-selected=true] i{background:var(--white)}
 .d-row .keys [aria-selected=true] span::after{content:"";position:absolute;left:0;right:0;bottom:-8px;border-bottom:3px solid var(--ink)}
 .d-row .panel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3.4fr) minmax(0,3.8fr);gap:20px clamp(24px,3vw,44px);margin-top:40px;align-items:center}

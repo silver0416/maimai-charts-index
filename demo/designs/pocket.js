@@ -21,7 +21,7 @@ function phone(root, api, move) {
           <div class="plot"><svg viewBox="-98 -103 196 187" role="img">
             <polygon points="${ring(100)}" fill="#fff" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>
             ${[0, 1, 2, 3, 4].map(j => `<path d="M0 0L${corner(j).join(' ')}" stroke="var(--line)" stroke-width="1.5"/>`).join('')}
-            <path class="shape" fill="#F9B8D1" stroke="#D93F7D" stroke-width="4" stroke-linejoin="round"/>
+            <path class="shape" fill="var(--main-soft)" stroke="var(--main-line)" stroke-width="4" stroke-linejoin="round"/>
             <polygon points="${ring(50)}" fill="none" stroke="var(--soft)" stroke-width="2.5" stroke-dasharray="6 5"/>
           </svg>${metrics.map(m => `<p aria-hidden="true">${m.name} <b></b></p>`).join('')}</div>
         </div></div>
@@ -161,7 +161,7 @@ function phone(root, api, move) {
       const trips = soar ? [route(i, true), route(last.i, false)] : [], coming = soar && beats(orbs[i]), going = soar && beats(bigs[last.i]);
       if (live) paint(video.readyState > 1 ? video : poster(song()));
       at = {i, k};
-      root.dataset.tone = i % 2; wipe.dataset.tone = last.i % 2; hero.style.setProperty('--next', i % 2 ? 'var(--blue)' : 'var(--pink)');
+      root.dataset.tone = i % 2; wipe.dataset.tone = last.i % 2; hero.style.setProperty('--next', i % 2 ? 'var(--sub)' : 'var(--main)');
       tabs.forEach((t, j) => { t.setAttribute('aria-selected', j === i); t.tabIndex = j === i ? 0 : -1; });
       bigs.forEach((b, j) => { b.hidden = j !== i; b.classList.toggle('note-host', j === i); }); words.forEach((w, j) => { w.hidden = j !== i; });
       panel.setAttribute('aria-labelledby', tabs[i].id);
@@ -190,14 +190,15 @@ function phone(root, api, move) {
 
 // 電腦上看這個提案：兩支手機裡都是真的這一頁，按哪一支都會一起動
 function booth(root, api) {
-  const font = document.getElementById('demoFont'), src = `?design=pocket&frame=1&font=${font.value}#${api.metrics[Math.max(0, api.state.i)].slug}`;
+  const font = document.getElementById('demoFont'), page = document.documentElement, blue = () => page.dataset.main === 'blue', src = `?design=pocket&frame=1&font=${font.value}${blue() ? '&color=blue' : ''}#${api.metrics[Math.max(0, api.state.i)].slug}`;
   const [tall, wide] = [['tall', '直拿'], ['wide', '橫拿']].map(([c, t]) => `<div class="case ${c}"><iframe title="手機版，${t}" src="${src}" loading="lazy"></iframe></div>`);
   root.innerHTML = `<div class="booth">${tall}<div class="say"><h2>手機版</h2><p>上面看、下面按，一隻拇指就能換完五個指標。</p></div>${wide}</div>`;
   const pages = [...root.querySelectorAll('iframe')];
   const tell = f => f.contentWindow.DETAIL?.go({i: api.state.i, k: api.state.k}, {to: '', fade: false});
   const dress = () => pages.forEach(f => { const s = f.contentDocument.getElementById('demoFont'); if (s) { s.value = font.value; s.dispatchEvent(new Event('change')); } });
-  pages.forEach(f => f.addEventListener('load', () => tell(f))); font.addEventListener('change', dress);
-  return {show: () => pages.forEach(tell), unmount: () => font.removeEventListener('change', dress)};
+  const dye = () => pages.forEach(f => { f.contentDocument.documentElement.dataset.main = blue() ? 'blue' : 'pink'; }), tone = new MutationObserver(dye);
+  pages.forEach(f => f.addEventListener('load', () => { dye(); tell(f); })); font.addEventListener('change', dress); tone.observe(page, {attributeFilter: ['data-main']});
+  return {show: () => pages.forEach(tell), unmount: () => { font.removeEventListener('change', dress); tone.disconnect(); }};
 }
 
 const PAGE = ':root:has(.d-pocket)', UP = '@media(max-width:820px) and (orientation:portrait)', SIDE = '@media(max-height:500px) and (orientation:landscape)';
@@ -209,9 +210,9 @@ ${PAGE}{--clear:76px;--under:max(var(--clear),env(safe-area-inset-bottom,0px))}
 ${PAGE}:has(.d-pocket.framed){--clear:0px}
 .d-pocket{--bar:80px;--slot:50px;--text:100px;position:relative;display:flex;flex-direction:column;overflow-x:clip;background:var(--white)}
 /* 兩色輪流。不用會繼承的變數：那樣每換一次，底下幾百個 note 的零件都要跟著重算 */
-.d-pocket :is(.stage,.slot,.wipe){background:var(--pink)}
-.d-pocket[data-tone="1"] :is(.stage,.slot),.d-pocket .wipe[data-tone="1"]{background:var(--blue)}
-.d-pocket[data-tone="1"] .wipe[data-tone="0"]{background:var(--pink)}
+.d-pocket :is(.stage,.slot,.wipe){background:var(--main)}
+.d-pocket[data-tone="1"] :is(.stage,.slot),.d-pocket .wipe[data-tone="1"]{background:var(--sub)}
+.d-pocket[data-tone="1"] .wipe[data-tone="0"]{background:var(--main)}
 .d-pocket button{-webkit-tap-highlight-color:transparent;scroll-margin:0}
 .d-pocket :focus-visible{outline-color:var(--ink)}
 .d-pocket i{font-style:normal}
@@ -264,11 +265,11 @@ ${PAGE}:has(.d-pocket.framed){--clear:0px}
 .d-pocket :is(.song,.words){position:relative;pointer-events:none}
 .d-pocket :is(.song p,.chips,.words p){pointer-events:auto}
 .d-pocket .song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;height:62px}
-.d-pocket .song p{font-weight:var(--bold);font-size:16px;line-height:1.2;line-break:strict}
+.d-pocket .song p{font-family:var(--font);font-weight:var(--bold);font-size:16px;line-height:1.2;line-break:strict}
 .d-pocket .song :is(span,small){white-space:nowrap}
 .d-pocket .song small{display:block;font-weight:var(--w);font-size:14px;line-height:1.3;color:var(--soft)}
 .d-pocket .chips{display:flex;gap:6px}
-.d-pocket .chips button{flex:none;width:clamp(44px,13.4vw,52px);height:48px;padding:0;border:0;border-radius:12px;background:var(--sky-2);color:var(--ink);font:var(--numw) 19px/1 var(--num);cursor:pointer}
+.d-pocket .chips button{flex:none;width:clamp(44px,13.4vw,52px);height:48px;padding:0;border:0;border-radius:12px;background:var(--tint-2);color:var(--ink);font:var(--numw) 19px/1 var(--num);cursor:pointer}
 .d-pocket .chips [aria-pressed=true]{background:var(--ink);color:#fff}
 .d-pocket .chips button:active{transform:scale(.9)}
 .d-pocket .words{display:grid}

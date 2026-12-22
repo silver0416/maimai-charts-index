@@ -3,26 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (new URLSearchParams(location.search).get('color') === 'blue') document.documentElement.dataset.main = 'blue'; // 要在第一次畫出來之前，才不會先閃一下粉色</script>
 <title>maidx｜用五個指標看懂 maimai 譜面</title>
 <meta name="description" content="同樣是 13，打起來可以完全是兩回事。maidx 用擊速、爆發、位移、讀星、刷鍵五個指標，描述一張 maimai 譜面的類型。">
 <link rel="icon" href="../img/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-/* 設計 token：整頁只用這一組 */
+/* 設計 token：整頁只用這一組。粉藍對調時，主色和輔色整組換成下面 data-main=blue 那一份 */
 :root{
-  --ink:#1C1D20; --soft:#4C5563; --line:#C3D2E4; --sky:#E5F0FF; --sky-2:#D2E4FB; --white:#fff;
-  --pink:#F2679D; --pink-ink:#B4235A; --blue:#4FB8F5; --blue-ink:#1D5F94;
-  --n1:var(--pink); --n2:var(--blue); --rim:#fff; /* note 排列的圖：tap、滑星、白邊 */
+  --ink:#1C1D20; --soft:#4C5563; --line:#C3D2E4; --white:#fff; --focus:#1D5F94;
+  --pink:#F2679D; --blue:#4FB8F5; /* logo 那個 X 的兩色 */
+  --n1:var(--pink); --n2:var(--blue); --rim:#fff; /* note 排列的圖：tap、滑星、白邊。跟遊戲和影片一致，不跟著主色換 */
+  /* 主色：大面積的底、五邊圖、強調的字。後面四階是強調字、淺底、線、深底上用的
+     輔色：和主色對照的那一邊、連結；--tint 是整段的淺底，--face 是五邊圖的盤面。--dusk 是首頁漸層的兩端 */
+  --main:var(--pink); --main-ink:#B4235A; --main-soft:#F9B8D1; --main-line:#D93F7D; --main-deep:#7D2149;
+  --sub:var(--blue); --sub-ink:#1D5F94; --tint:#E5F0FF; --tint-2:#D2E4FB; --face:#F3F8FF;
+  --dusk:#E7C7E3,#B6DEFC;
   --r:16px; --gap:16px;
-  /* 內文、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
-  --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
+  /* 名稱與按鈕、要讀的句子、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
+  --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --read:var(--font); --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
+}
+:root[data-main=blue]{
+  --main:var(--blue); --main-ink:#1D5F94; --main-soft:#B2E1FF; --main-line:#0F86CC; --main-deep:#174D78;
+  --sub:var(--pink); --sub-ink:#B4235A; --tint:#FFE9F0; --tint-2:#FFD8E5; --face:#FEF5F8;
+  --dusk:#B6DEFC,#E7C7E3;
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:70px;@media(prefers-reduced-motion:no-preference){scroll-behavior:smooth}}
 body{margin:0;background:var(--white);color:var(--ink);font:var(--w) 17px/1.75 var(--font);font-synthesis:none}
 h1,h2,h3,p,dl,dd,figure{margin:0}
 h1,h2,h3{font-family:var(--head);font-weight:var(--bold);line-height:1.25;text-wrap:balance}
+p,dd{font-family:var(--read)} /* 要讀的句子。用 p 排的名稱（歌名之類）在各自的地方改回 --font */
 p{text-wrap:pretty} /* 最後一行不要只剩一個字 */
 h1{font-size:clamp(33px,3.7vw,46px)}
 .ph{display:inline-block}
@@ -30,12 +42,12 @@ h1{font-size:clamp(33px,3.7vw,46px)}
 h2{font-size:clamp(28px,3.4vw,40px)}
 a{color:inherit}
 img,svg,video{display:block;max-width:100%}
-:focus-visible{outline:3px solid var(--blue-ink);outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .in{width:min(clamp(1160px,60vw,1500px),100% - 40px);margin-inline:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;font-weight:var(--bold);text-decoration:none;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#3A3F47;border-color:#3A3F47}
 .btn.alt{background:var(--white);color:var(--ink)}
-.btn.alt:hover{background:var(--sky-2)}
+.btn.alt:hover{background:var(--tint-2)}
 .btn.sm{min-height:44px;padding:0 20px;font-size:16px}
 
 /* 頁首：離開首頁畫面後才出現 */
@@ -50,7 +62,7 @@ header .btn{flex:none}
 
 /* 首頁：漸層取自原站右下角那塊，鋪滿這一屏，底部慢慢融進詳細頁的底色（--next 由目前的設計決定）。--note 是 note 的濃淡，1 是不淡化
    --more 是第一屏下面再多留的一段：詳細頁不是白底時，變色都發生在這一段，首頁第一眼不會被染深 */
-.hero{--note:.55;--fit:min(88svh,94vw);--more:0px;--screen:max(100svh,600px);position:relative;height:calc(var(--screen) + var(--more));overflow-x:clip;display:grid;grid-template-rows:var(--screen);place-items:center;background:linear-gradient(115deg,#E7C7E3,#B6DEFC)}
+.hero{--note:.55;--fit:min(88svh,94vw);--more:0px;--screen:max(100svh,600px);position:relative;height:calc(var(--screen) + var(--more));overflow-x:clip;display:grid;grid-template-rows:var(--screen);place-items:center;background:linear-gradient(115deg,var(--dusk))}
 .deco{position:absolute;inset:0;pointer-events:none}
 .deco::after{content:"";position:absolute;inset:auto 0 0;height:var(--fade,44%);background:linear-gradient(transparent,color-mix(in srgb,var(--next) 5%,transparent) 14%,color-mix(in srgb,var(--next) 22%,transparent) 32%,color-mix(in srgb,var(--next) 52%,transparent) 52%,color-mix(in srgb,var(--next) 82%,transparent) 74%,color-mix(in srgb,var(--next) 96%,transparent) 90%,var(--next))}
 #ambient{position:absolute;inset:0;width:100%;height:var(--screen);opacity:var(--note)}
@@ -67,7 +79,7 @@ header .btn{flex:none}
 .bot{--b:clamp(130px,25vmin,300px);position:absolute;right:calc(var(--b) * -.2);bottom:calc(var(--more) - var(--b) * .26);width:var(--b);pointer-events:none}
 .still{position:absolute;left:20px;bottom:calc(var(--more) + 20px);min-height:44px;padding:0 16px;border:0;border-radius:99px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:5px}
 .still:hover{background:var(--white)}
-.now{position:absolute;left:36px;top:28px;max-width:calc(100% - 72px);opacity:0;transition:opacity .4s;pointer-events:none;line-height:1.5;font-size:15px}
+.now{position:absolute;left:36px;top:28px;max-width:calc(100% - 72px);opacity:0;transition:opacity .4s;pointer-events:none;line-height:1.5;font-family:var(--font);font-size:15px}
 .now b{font-family:var(--head);font-weight:var(--bold);font-size:20px;margin-right:10px}
 .now span{display:inline-block}
 .play .now{opacity:1}
@@ -77,12 +89,12 @@ header .btn{flex:none}
 .page :is(a,button,summary){scroll-margin:24px} /* 用鍵盤倒退時，焦點框不要被固定頁首壓到 */
 #metrics{padding:0;background:var(--next)}
 .pill{width:fit-content;margin:0 auto clamp(30px,3.4vw,44px);padding:10px 34px;background:var(--ink);color:#fff;border-radius:99px;font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
-#about{background:var(--sky)}
+#about{background:var(--tint)}
 
 /* 雷達圖 */
 .radar text{font-family:var(--head);font-weight:var(--bold);fill:var(--ink)}
 .radar .v{font-family:var(--num);font-weight:var(--numw)}
-.radar .on{fill:var(--pink-ink)}
+.radar .on{fill:var(--main-ink)}
 .radar .shape{@media(prefers-reduced-motion:no-preference){transition:d .35s ease}}
 
 /* 詳細頁各種設計共用的元件：圓形影片、示範曲、五邊圖的說明、可展開的說明 */
@@ -92,16 +104,16 @@ header .btn{flex:none}
 .songs{display:grid;gap:10px}
 .songs button{display:grid;grid-template-columns:minmax(54px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;padding:8px 14px 8px 8px;border:2px solid var(--line);border-radius:var(--r);background:var(--white);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer;line-height:1.35}
 .songs button:hover{border-color:var(--ink)}
-.songs [aria-pressed=true]{border-color:var(--ink);background:var(--sky)}
-.songs i{font:var(--numw) 19px/40px var(--num);padding:0 6px;text-align:center;background:var(--sky-2);border-radius:10px}
+.songs [aria-pressed=true]{border-color:var(--ink);background:var(--tint)}
+.songs i{font:var(--numw) 19px/40px var(--num);padding:0 6px;text-align:center;background:var(--tint-2);border-radius:10px}
 .songs [aria-pressed=true] i{background:var(--ink);color:#fff}
 .songs span{text-wrap:balance}
 .songs small{font-size:14px;color:var(--soft)}
 .key{display:flex;gap:10px;align-items:center;justify-content:center;font-size:15px;color:var(--soft);text-wrap:balance}
 .key::before{content:"";flex:none;width:30px;border-top:3px dashed #5F7188}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-size:18px;color:var(--blue-ink)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-size:18px;color:var(--sub-ink)}
 summary::before{content:"+";font:var(--numw) 24px/1 var(--num)}
-details[open] summary::before{content:"\2212"}
+details[open] summary::before{content:"−"}
 details p{margin:10px 0 0;max-width:44em}
 
 /* 專案介紹 */
@@ -132,7 +144,7 @@ details p{margin:10px 0 0;max-width:44em}
 .join .in{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,72px)}
 .join p{margin-top:10px;color:#D2DAE5}
 .join .btn{background:#fff;color:var(--ink);border-color:#fff}
-.join .btn:hover{background:var(--sky-2);border-color:var(--sky-2)}
+.join .btn:hover{background:var(--tint-2);border-color:var(--tint-2)}
 .join :focus-visible{outline-color:#fff}
 
 /* 過場：切換指標或示範曲時約 0.3 秒。會移動的部分由各設計自己命名 view-transition-name */
@@ -140,6 +152,9 @@ details p{margin:10px 0 0;max-width:44em}
 header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 過場時會移動的卡片不能蓋過頁首和切換列 */
 ::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(*),::view-transition-new(*){animation-duration:.2s}
+/* 粉藍對調：整頁當一張圖，新的顏色從按鈕像水波一樣蓋過來（圓的大小由 detail.js 控制），各設計自己的過場不參加 */
+.ripple *{view-transition-name:none!important}
+.ripple::view-transition-old(root),.ripple::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 /* 切換詳細頁設計的開關：只給 demo 比較用，不是網站的一部分 */
 .demo{position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--ink);box-shadow:0 0 0 2px #fff;color:#fff;transition:opacity .2s}
@@ -148,7 +163,22 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 .demo button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;font:var(--numw) 22px/1 var(--num);cursor:pointer}
 .demo button:hover,.demo select:hover{background:#3A3F47}
 .demo select{height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--ink);color:inherit;font:inherit;font-size:16px;text-align:center;cursor:pointer}
-.demo #demoFont{margin-left:4px;border-left:2px solid #4C5563;border-radius:0 99px 99px 0}
+.demo #demoFont{margin-left:4px;border-left:2px solid #4C5563;border-radius:0}
+/* 換色鈕：前面大的是現在的主色，按下去兩顆互換位置。文字只寫按了會變成什麼 */
+.demo #demoTone{display:flex;align-items:center;gap:10px;width:auto;padding:0 18px 0 14px;border-left:2px solid #4C5563;border-radius:0 99px 99px 0;font:inherit;font-size:16px;white-space:nowrap}
+.dots{position:relative;flex:none;width:32px;height:28px}
+.dots::before,.dots::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px var(--ink);forced-color-adjust:none}
+.dots::before{left:0;top:0;z-index:1;background:var(--pink)}
+.dots::after{right:0;bottom:0;background:var(--blue);scale:.7}
+[data-main=blue] .dots{rotate:180deg}
+[data-main=blue] .dots::before{z-index:0;scale:.7}
+[data-main=blue] .dots::after{z-index:1;scale:1}
+@media(prefers-reduced-motion:no-preference){
+  .dots{transition:rotate .5s cubic-bezier(.5,0,.1,1)}
+  .dots::before,.dots::after{transition:scale .5s cubic-bezier(.5,0,.1,1),z-index 0s .2s}
+  @media(hover:hover){.demo button:hover .dots{rotate:35deg}[data-main=blue] .demo button:hover .dots{rotate:215deg}}
+}
+:root:not([data-main=blue]) .to-pink,[data-main=blue] .to-blue{display:none}
 .demo :focus-visible{outline-color:#fff;outline-offset:-3px}
 
 @media(max-width:820px){
@@ -157,7 +187,8 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   .join .btn{grid-column:1/-1}
 }
 @media(max-width:560px){
-  .demo{gap:0;max-width:calc(100vw - 6px)}.demo button{flex:none}.demo select{font-size:15px;padding:0 4px;min-width:0}#demoPick{width:9em}.demo #demoFont{width:7.9em}
+  .demo{gap:0;max-width:calc(100vw - 6px)}.demo button{flex:none}.demo select{font-size:15px;padding:0 4px;min-width:0}#demoPick{width:7em}.demo #demoFont{width:7.9em}
+  .demo #demoTone{padding:0 9px 0 7px}.demo #demoTone .dots~span{position:absolute;clip-path:inset(50%)} /* 只留兩顆圓點，字藏起來但報讀軟體唸得到 */
   body{font-size:16px}
   .in{width:calc(100% - 32px)}
   header nav{display:none}
@@ -169,7 +200,8 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   .links .btn{flex:1 1 auto;white-space:normal;text-align:center}
 }
 /* 小手機：對照圖的字不要縮到看不清楚，下載按鈕放得下一整行 */
-@media(max-width:374px){.duel text{font-size:34px}.mmd,.mmd:hover{padding-inline:14px;font-size:19px}}
+@media(max-width:374px){.demo button:not(#demoTone){width:38px}.duel text{font-size:34px}.mmd,.mmd:hover{padding-inline:14px;font-size:19px}}
+@media(max-width:340px){#demoPrev,#demoNext{display:none}} /* 最窄的手機：名稱要放得下，換設計用選單就好 */
 @media(max-height:680px) and (min-width:561px){.core p,.down{display:none}.core img{width:200px}.hero{--screen:max(100svh,360px)}}
 </style>
 </head>
@@ -221,7 +253,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   </div></section>
 </main>
 
-<div class="demo" id="demo" role="group" aria-label="切換詳細頁設計與字體（demo 用）" inert><button id="demoPrev" type="button" aria-label="上一種設計">&lsaquo;</button><select id="demoPick" aria-label="詳細頁設計"></select><button id="demoNext" type="button" aria-label="下一種設計">&rsaquo;</button><select id="demoFont" aria-label="字體"></select></div>
+<div class="demo" id="demo" role="group" aria-label="切換詳細頁設計、字體與主色（demo 用）" inert><button id="demoPrev" type="button" aria-label="上一種設計">&lsaquo;</button><select id="demoPick" aria-label="詳細頁設計"></select><button id="demoNext" type="button" aria-label="下一種設計">&rsaquo;</button><select id="demoFont" aria-label="字體"></select><button id="demoTone" type="button"><span class="dots" aria-hidden="true"></span><span class="to-blue">換成藍色</span><span class="to-pink">換成粉色</span></button></div>
 
 <script src="data.js"></script>
 <script src="fonts.js"></script>
