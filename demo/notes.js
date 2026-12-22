@@ -1,11 +1,11 @@
 // 首頁的裝飾動畫，全部畫在鋪滿首頁的一張 canvas 上，只在首頁那一屏裡運作：
-//   1. 一打開就播：隨機挑一段真實譜面（idle/*.json），note 從中間飛出，播完換另一種指標
-//   2. 兩段之間（還有譜面載不到的時候）：隨機冒出 tap / touch，slide 和 hold 從左上角或右上角斜切過去
+//   1. 平常：隨機冒出 tap / touch，slide 和 hold 從左上角或右上角斜切過去
+//   2. 放置：隨機播一段真實譜面（idle/*.json），note 從中間飛出
 // 造型、尺寸、時間曲線取自 MaiMotionDemo 的盤面（noteShape / touch / disc / notes / DiscStage）。
 // 螢幕更新幾次就畫幾次：位置只由 requestAnimationFrame 給的時間算出來，60 到 240 Hz 的快慢都一樣。
 // 顏色只用 logo 那個 X 的粉紅和藍（--pink、--blue）。濃淡交給 CSS 的 opacity，這裡照不透明畫，重疊的 note 才不會越疊越濃。
 // 用法：const m = maidxMotion({...}); m.setEnabled(false) 可以整個關掉
-window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) => {
+window.maidxMotion = ({canvas, radius, avoid, canIdle, pick, onStart, onStop, idleMs = 15000}) => {
   /* ---------- 可以調的數字（時間都是秒） ---------- */
   const FLY = .3;            // 從內圈飛到鍵位要多久：調大飛得慢，同時在畫面上的 note 也變多
   const TOUCH = .5;          // touch 從出現到合起來要多久：調大收得慢
@@ -13,9 +13,7 @@ window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) =
   const FOLLOW = .11;        // 捲動時 note 追上捲軸的快慢：調大更拖（.11 是 0.25 秒追到九成）
   const NEAR = [.22, .35];   // tap、touch 的深度：捲 100px 就往下移 22～35px，每顆隨機；調大跟得多
   const FAR = [.1, .18];     // slide、hold 的深度
-  const CHART = .18;         // 播譜面時整個盤面的深度
-  const REST = 3;            // 播完一段之後，飄幾秒的 note 再播下一段
-  const LATE = .8;           // 剛打開或捲回首頁時，譜面這麼久還沒載好就先飄 note，畫面不會空著
+  const CHART = .18;         // 放置播放時整個譜面的深度
   const VEIL = .2;           // 往下捲時畫布底部淡出的高度（幾成畫面高）：調大化開得早。沒有它，首頁比一屏長的設計會看到 note 在畫布邊緣被切平
   const STALL = .25;         // 兩格隔超過這麼久就當成卡住，回來從原本的位置接著播
   const SHRINK = [1, .75, .5]; // 掉格時畫布解析度降成幾倍，一次降一階
@@ -161,7 +159,7 @@ window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) =
     items.push({k, at, life: k === 'slide' ? 2.7 : 2.4, z: rand(...FAR), x0, y0, a: (x1 - x0) / len, b: (y1 - y0) / len, len, size: rand(.35, .7)});
   }
 
-  /* ---------- 播譜面 ---------- */
+  /* ---------- 放置播放 ---------- */
   // 照遊戲的出現方式：先在內圈原地放大（GROW 秒），再等速飛出去（FLY 秒）；slide 的軌道在判定前 LEAD 秒開始淡入
   const INNER = 1.225 / 4.8, GROW = FLY / .265 / 3.575, LEAD = FLY * 3.926913 / 3.575;
   const reach = left => INNER + (1 - INNER) * clamp(1 - left / FLY); // 離抵達還有 left 秒時，在幾倍半徑的地方
@@ -238,7 +236,7 @@ window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) =
   }
 
   /* ---------- 時間 ---------- */
-  let raf = 0, last = 0, lost = 0, clock = 0, due = 0, retry = 0, loading = false; // clock 是扣掉卡住的時間之後的秒數；due 是下一段最早什麼時候播，retry 是載入失敗後什麼時候再試
+  let raf = 0, last = 0, lost = 0, clock = 0, quiet = 0, tried = -1; // clock 是扣掉卡住的時間之後的秒數；quiet 是最後一次有人動的時候
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = now / 1000 - last; last += dt;
@@ -258,19 +256,22 @@ window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) =
       oy = (H / 2 + drift * o.z) * density; AMBIENT[o.k](o, t);
     }
     if (playing) { oy = (H / 2 + drift * CHART) * density; play(clock - zero); if (clock - zero > song.end) finish(); }
-    else if (!song) load();
-    else if (clock >= due && canPlay()) start();
+    else if (clock - quiet > idleMs / 1000) start();
+    else if (clock - quiet > idleMs / 1000 - 5) load();
     const h = min(drift, H * VEIL) * density; // 沒往下捲時畫布邊緣就是畫面邊緣，不用擦
     if (h > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.drawImage(veil, 0, canvas.height - h, canvas.width, h); c.globalCompositeOperation = 'source-over'; }
   }
-  function load() { // 載不到就過 5 秒再試，這段時間照樣飄 note
-    if (loading || clock < retry) return;
-    loading = true; const picked = pick();
-    fetch(picked.src).then(r => r.json()).then(d => prepare(picked, d)).catch(() => { retry = clock + 5; }).then(() => { loading = false; });
+  function load() { // 開播前 5 秒先載好譜面；載不到就算了，下一輪再試
+    if (song || tried === quiet || !canIdle()) return;
+    tried = quiet; const picked = pick();
+    fetch(picked.src).then(r => r.json()).then(d => song || prepare(picked, d)).catch(() => {});
   }
-  function start() { playing = true; zero = clock + GROW + FLY; onStart(song.picked); } // 提早到最早那顆 note 出現之前，從空畫面開始
-  function rest(gap, first) { due = clock + gap; nextTap = clock + first; nextCut = clock + first + .6; } // 過 gap 秒播下一段；first 秒後開始飄 note
-  function finish() { playing = false; song = null; rest(REST, .3); onStop(); }
+  function start() {
+    if (!song || !canIdle()) { quiet = clock; return; }
+    playing = true; zero = clock + GROW + FLY; onStart(song.picked); // 提早到最早那顆 note 出現之前，從空畫面開始
+  }
+  function restart(ran = 0) { quiet = clock; nextTap = clock + .3 - ran; nextCut = clock + .9 - ran; } // ran 是當作已經跑了幾秒
+  function finish() { playing = false; song = null; restart(); onStop(); }
 
   // 掉格就降解析度，不降更新率。每秒結算一次，連續三秒都有兩成以上的格子遲到才降一階，降了就不再升回去
   const gaps = new Float32Array(500);
@@ -288,10 +289,14 @@ window.maidxMotion = ({canvas, radius, avoid, canPlay, pick, onStart, onStop}) =
   let enabled = true, shown = false;
   function sync() {
     const run = enabled && shown && !document.hidden; if (run === raf > 0) return;
-    if (run) { rest(0, LATE); raf = requestAnimationFrame(frame); return; }
+    if (run) { restart(2.4); raf = requestAnimationFrame(frame); return; } // 捲回首頁時馬上就有 note，不用等它們一顆一顆冒出來
     cancelAnimationFrame(raf); raf = 0; items = []; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     if (playing) finish();
   }
+  let mx = -1, my = -1;
+  const wake = () => { quiet = clock; }; // 播放中不受影響：這個時間只在平常用得到
+  addEventListener('pointermove', e => { if (hypot(e.clientX - mx, e.clientY - my) < 4) return; mx = e.clientX; my = e.clientY; wake(); }, {passive: true});
+  for (const n of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(n, wake, {passive: true});
   document.addEventListener('visibilitychange', sync);
   new ResizeObserver(() => { stale = true; }).observe(canvas);
 

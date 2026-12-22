@@ -227,8 +227,9 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 <script src="fonts.js"></script>
 <script src="art.js"></script>
 <script src="detail.js"></script>
-<script src="designs/row.js"></script>
+<!-- 由上到下就是設計 1、2、3…，第一個是預設 -->
 <script src="designs/cards.js"></script>
+<script src="designs/row.js"></script>
 <script src="designs/scroll.js"></script>
 <script src="designs/dial.js"></script>
 <script src="designs/versus.js"></script>
@@ -259,14 +260,15 @@ const motion = maidxMotion({
   canvas: $('ambient'),
   radius: (w, h) => Math.min(w * .94, h * .96) * .4825,
   avoid: () => [$('core'), $('bot'), $('still')],
-  canPlay: () => onHero,
+  canIdle: () => onHero,
+  idleMs: (+new URLSearchParams(location.search).get('idle') || 15) * 1000, // 測試時可用 ?idle=6
   pick() { let i; do i = Math.floor(Math.random() * 5); while (i === last); last = i; const s = metrics[i].songs[Math.floor(Math.random() * 3)]; return {i, s, src: `idle/${s.clip}.json`}; },
   onStart({i, s}) { $('nowName').textContent = metrics[i].name; $('nowSong').textContent = `${s.name}　${s.type} ${s.diff} ${s.lv}`; $('hero').classList.add('play'); },
   onStop() { $('hero').classList.remove('play'); },
 });
 let still;
 const setStill = v => { still = v; motion.setEnabled(!v); $('hero').classList.toggle('calm', v); $('still').textContent = v ? '播放動畫' : '暫停動畫'; };
-setStill(calm.matches);
+setStill(false); // 首頁動畫一律預設開著，不看系統的「減少動態」；不想看的人按左下角暫停
 $('still').addEventListener('click', () => setStill(!still));
 new IntersectionObserver(es => { onHero = es.at(-1).intersectionRatio > .35; $('bar').inert = $('demo').inert = onHero; }, {threshold: [0, .35, .6]}).observe($('hero'));
 
