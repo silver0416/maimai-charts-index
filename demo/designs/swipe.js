@@ -39,7 +39,7 @@ DETAIL.add({
 .d-swipe .story{position:absolute;z-index:-1;inset:0;padding:calc(26*var(--u)) calc(32*var(--u)) 0 calc(var(--x) + 18*var(--u));background:var(--bg)}
 .d-swipe .story::before{content:"";float:right;width:calc(var(--disc) + 20*var(--u));height:100%;shape-outside:circle(calc(var(--disc)*.5 + 21*var(--u)) at calc(100% - var(--disc)*.5 + 4*var(--u)) calc(100% - var(--disc)*.5))}
 .d-swipe .story p{margin:0 0 .5em;max-width:none}
-@media(orientation:landscape) and (min-width:1000.1px) and (min-height:500.1px){.d-swipe .story{font-size:min(var(--t),max(14px,17.6*var(--u)))}} /* 海報高度固定：視窗窄的時候字跟著縮一點，最後幾行才不會被切掉 */
+@media(min-width:640.1px) and (max-width:1279.9px){.d-swipe .story{font-size:max(14px,.875em)}.d-swipe .story p{line-height:1.5}.d-swipe .story .ph{display:inline}} /* 海報高度固定，這段寬度的右半邊放不下整篇：字小一點、排緊一點，最後幾行才不會被切掉 */
 
 .d-swipe .plot{grid-area:3/1;align-self:end}
 .d-swipe .radar text{fill:var(--fg)}

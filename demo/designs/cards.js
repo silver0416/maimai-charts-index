@@ -11,7 +11,7 @@ DETAIL.add({
   id: 'cards', name: '大卡展開', bg: '#fff',
   css: `
 /* 卡片和面板要對得上，尺寸都由同一組數字算：--W 內容寬、--t 標題、--h 直卡高、--b 橫條高、--card 直卡寬、--s 游標移上去時往外長多少 */
-.d-cards{--W:calc(100vw - clamp(32px,8vw,96px));--t:clamp(28px,6vw,48px);--g:12px;--h:620px;--b:clamp(92px,(100svh - 264px)/5,190px);--pad:clamp(20px,5vw,44px);--s:6px;
+.d-cards{--W:calc(100vw - clamp(32px,8vw,96px));--t:clamp(28px,6vw,48px);--g:12px;--h:620px;--b:clamp(92px,(100svh - 264px)/5,190px);--pad:clamp(20px,3.6vw,44px);--s:6px;
   --n1:#fff;--n2:#fff;--rim:var(--main-ink)}
 .d-cards .in{width:var(--W);padding-block:24px 56px}
 .d-cards h2{margin-bottom:16px;font-size:var(--t)}
@@ -99,7 +99,7 @@ DETAIL.add({
 @media ${WIDE} and (min-height:560.1px){@container panel (min-width:700px){
   .d-cards :is(.body,.close){--p:3.85cqi;--top:calc(var(--h)*.04)}
   .d-cards .close{--top:calc(var(--h)*.08 - 22px)} /* 和名稱同一條中線 */
-  .d-cards .body{--cols:3;--foot:calc(var(--h)*.035);--D:min(var(--h)*.3965,100cqi/3 - 2*var(--p));--tip:clamp(14px,var(--D)*.0593,22px);--ts:min(4.3cqi,var(--h)*.068);--fs:clamp(16px,.85cqi + var(--h)*.0145,40px);--row:calc(var(--h)*.08);
+  .d-cards .body{--cols:3;--foot:calc(var(--h)*.035);--D:min(var(--h)*.3965,100cqi/3 - 2*var(--p));--tip:clamp(14px,var(--D)*.0593,22px);--ts:min(4.3cqi,var(--h)*.068);--fs:clamp(16px,.85cqi + var(--h)*.0145,48px);--row:calc(var(--h)*.08);
     grid-template:calc(var(--h)/2) minmax(calc(var(--h)/2),auto)/repeat(2,minmax(0,1fr)) calc(var(--D) + 2*var(--p));gap:0;padding:0}
   .d-cards .text{grid-area:1/1/3/3;position:relative;padding:var(--top) var(--p) 0}
   .d-cards :is(.title,.intro){min-height:var(--row);line-height:var(--row)}
@@ -119,7 +119,7 @@ DETAIL.add({
   .d-cards .songs :is(span,small){line-height:1.15}
   .d-cards .songs .two{font-size:max(14px,.92em);line-height:1.1}
   .d-cards .stage{grid-area:3/1;position:relative;padding-top:calc(var(--h)*.0284)}
-  .d-cards .screen{width:var(--D);max-width:none}
+  .d-cards .screen{width:var(--D);max-width:none;margin-top:calc((var(--h)*.3965 - var(--D))/2)} /* 和五邊圖一樣，多出來的空白上下平均分 */
 }}
 
 @media ${WIDE}{
@@ -183,7 +183,8 @@ DETAIL.add({
 }
 /* 橫條在上面時，換指標不用讓卡片飛來飛去：選單不動，面板留在原地換內容。打開和收起照舊 */
 @media ${MID}{
-  .d-cards :is(.open .menu,.cards:not(.open)){view-transition-name:cards-menu;view-transition-group:contain} /* 收著的五張卡也用同一個名字，打開的第一格才不會跳一下 */
+  .d-cards .same .menu{view-transition-name:cards-menu}
+  @supports(view-transition-group:contain){.d-cards :is(.open .menu,.cards:not(.open)){view-transition-name:cards-menu;view-transition-group:contain}} /* 收著的五張卡也用同一個名字，打開的第一格才不會跳一下 */
   .d-cards .same :is(.bar,.pic,.tag,.name){view-transition-name:none}
   .d-cards .same .panel{view-transition-name:cards-panel}
 }
@@ -301,10 +302,13 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     function typeset() {
       const names = [...list.querySelectorAll('span')]; names.forEach(e => e.className = ''); // 歌名要排兩行：字小一點，按鈕才不會擠
       names.map(e => e.offsetHeight > parseFloat(getComputedStyle(e).lineHeight) * 1.5).forEach((two, j) => { if (two) names[j].className = 'two'; });
-      const flow = q('.flow'), story = q('.story'), last = story.lastElementChild; flow.removeAttribute('style');
-      const css = getComputedStyle(flow), cols = +css.getPropertyValue('--cols'); if (!last || !cols) return;
+      const flow = q('.flow'), story = q('.story'), last = story.lastElementChild; if (!last || api.state.i < 0) return; // 剛按收起、畫面還沒換的時候也會被叫到
       const set = o => { for (const k in o) flow.style.setProperty('--' + k, o[k]); }, box = e => e.getBoundingClientRect(), px = (e, k, pseudo) => parseFloat(getComputedStyle(e, pseudo)[k]);
-      const size = px(last, 'fontSize'); set({fs: '100px'}); set({z: px(last, 'fontSize') / 100, fs: ''}); // 有人只放大文字、不放大整頁：量到的已經放大過，寫回去時要除掉
+      // 有人只放大文字、不放大整頁，或自己改了行高、字距：固定的格子放不下，改用由上到下的一欄（換掉容器的名稱，下面的 @container 就不會套用）
+      flow.style.cssText = '--fs:100px;--lh:180px'; const z = px(last, 'fontSize') / 100, big = z > 1.15 || Math.abs(px(last, 'lineHeight') / z - 180) > 5 || px(last, 'letterSpacing') > 0 ? 'big' : ''; flow.removeAttribute('style');
+      if (panel.style.containerName !== big) { panel.style.containerName = big; panel.hidden = true; panel.offsetWidth; panel.hidden = false; } // Firefox 要關掉再打開才會重算
+      const css = getComputedStyle(flow), cols = +css.getPropertyValue('--cols'); if (!cols) return;
+      const size = px(last, 'fontSize'); set({z}); // 只放大一點點：量到的字級已經放大過，寫回去時要除掉
       const plot = box(q('.plot')), wide = px(story, 'width'), slim = wide - px(story, 'width', '::before'), fixed = cols === 3, head = plot.top - box(q('.intro')).bottom;
       const low = fixed ? plot.height - px(q('.key'), 'bottom') : plot.height + 12, top = head - plot.height * .07; // 12 是 CSS 裡圖和整寬那幾行的距離
       const rows = (ps, n, fs, gap) => ps.reduce((y, w, k) => { y += k && gap; for (; w > 0; y++) w -= Math.floor((y + 1 > n + .05 ? slim : wide) / fs); return y; }, 0);
