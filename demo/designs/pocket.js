@@ -190,13 +190,13 @@ function phone(root, api, move) {
 
 // 電腦上看這個提案：兩支手機裡都是真的這一頁，按哪一支都會一起動
 function booth(root, api) {
-  const font = document.getElementById('demoFont'), page = document.documentElement, blue = () => page.dataset.main === 'blue', src = `?design=pocket&frame=1&font=${font.value}${blue() ? '&color=blue' : ''}#${api.metrics[Math.max(0, api.state.i)].slug}`;
+  const font = document.getElementById('demoFont'), page = document.documentElement, pink = () => page.dataset.main === 'pink', src = `?design=pocket&frame=1&font=${font.value}${pink() ? '&color=pink' : ''}#${api.metrics[Math.max(0, api.state.i)].slug}`;
   const [tall, wide] = [['tall', '直拿'], ['wide', '橫拿']].map(([c, t]) => `<div class="case ${c}"><iframe title="手機版，${t}" src="${src}" loading="lazy"></iframe></div>`);
   root.innerHTML = `<div class="booth">${tall}<div class="say"><h2>手機版</h2><p>上面看、下面按，一隻拇指就能換完五個指標。</p></div>${wide}</div>`;
   const pages = [...root.querySelectorAll('iframe')];
   const tell = f => f.contentWindow.DETAIL?.go({i: api.state.i, k: api.state.k}, {to: '', fade: false});
   const dress = () => pages.forEach(f => { const s = f.contentDocument.getElementById('demoFont'); if (s) { s.value = font.value; s.dispatchEvent(new Event('change')); } });
-  const dye = () => pages.forEach(f => { f.contentDocument.documentElement.dataset.main = blue() ? 'blue' : 'pink'; }), tone = new MutationObserver(dye);
+  const dye = () => pages.forEach(f => { f.contentDocument.documentElement.dataset.main = page.dataset.main || ''; }), tone = new MutationObserver(dye);
   pages.forEach(f => f.addEventListener('load', () => { dye(); tell(f); })); font.addEventListener('change', dress); tone.observe(page, {attributeFilter: ['data-main']});
   return {show: () => pages.forEach(tell), unmount: () => { font.removeEventListener('change', dress); tone.disconnect(); }};
 }

@@ -1,11 +1,11 @@
-// 字體：載入，以及 demo 用的選單。選好之後留下那一組就好。
+// 字體：載入，以及 demo 用的選單。定案是第一個「混合」，也是預設；選單拿掉時留下那一組就好。
 // 整套中文字體要 3MB 以上，所以只跟 Google 要這個網站用到的字（約 300KB）。用到哪些字是自己掃出來的，改文案不用另外處理。
 // font 名稱和按鈕、read 要讀的句子（沒寫就和 font 一樣）、head 標題與指標名稱、num 數字；w 內文粗細、bold 標題粗細、numw 數字粗細
 {
-const G = 'Chiron GoRound TC'; // 昭源圓體：頁面用到的字全都有，其他字體缺字時由它補
+const G = 'Chiron GoRound TC', BASE = 'Chiron+GoRound+TC:wght@500;800'; // 昭源圓體：頁面用到的字全都有，每一組都會載入，其他字體缺字時由它補
 const FONTS = [
-  {id: 'goround', name: '昭源圓體', load: ['Chiron+GoRound+TC:wght@500;800'], font: G, head: G, num: G, w: 500, bold: 800, numw: 800},
   {id: 'mix', name: '混合', load: ['Huninn'], font: G, read: 'Huninn', head: G, num: G, w: 500, bold: 800, numw: 800}, // 句子用粉圓（只有一種粗細），其他都是昭源圓體
+  {id: 'goround', name: '昭源圓體', load: [], font: G, head: G, num: G, w: 500, bold: 800, numw: 800},
   {id: 'mplus', name: 'M PLUS 圓體', load: ['M+PLUS+Rounded+1c:wght@500;800'], font: 'M PLUS Rounded 1c', head: 'M PLUS Rounded 1c', num: 'M PLUS Rounded 1c', w: 500, bold: 800, numw: 800},
   {id: 'zenmaru', name: 'Zen 圓體', load: ['Zen+Maru+Gothic:wght@500;900'], font: 'Zen Maru Gothic', head: 'Zen Maru Gothic', num: 'Zen Maru Gothic', w: 500, bold: 900, numw: 900},
   {id: 'mochiy', name: 'Mochiy Pop', load: ['Mochiy+Pop+One'], font: G, head: 'Mochiy Pop One', num: 'Mochiy Pop One', w: 500, bold: 400, numw: 400},
@@ -24,7 +24,7 @@ async function load(family) {
 pick.innerHTML = FONTS.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
 function use(id) {
   const f = FONTS.find(x => x.id === id) || FONTS[0];
-  for (const family of [...FONTS[0].load, ...f.load]) load(family);
+  for (const family of [BASE, ...f.load]) load(family);
   for (const k of ['font', 'read', 'head', 'num']) root.setProperty('--' + k, `"${f[k] || f.font}","${G}","PingFang TC","Microsoft JhengHei",sans-serif`);
   for (const k of ['w', 'bold', 'numw']) root.setProperty('--' + k, f[k]);
   pick.value = f.id;

@@ -3,31 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>if (new URLSearchParams(location.search).get('color') === 'blue') document.documentElement.dataset.main = 'blue'; // 要在第一次畫出來之前，才不會先閃一下粉色</script>
+<script>if (new URLSearchParams(location.search).get('color') === 'pink') document.documentElement.dataset.main = 'pink'; // 要在第一次畫出來之前，才不會先閃一下藍色</script>
 <title>maidx｜用五個指標看懂 maimai 譜面</title>
 <meta name="description" content="同樣是 13，打起來可以完全是兩回事。maidx 用擊速、爆發、位移、讀星、刷鍵五個指標，描述一張 maimai 譜面的類型。">
 <link rel="icon" href="../img/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-/* 設計 token：整頁只用這一組。粉藍對調時，主色和輔色整組換成下面 data-main=blue 那一份 */
+/* 設計 token：整頁只用這一組。主色是藍色 */
 :root{
   --ink:#1C1D20; --soft:#4C5563; --line:#C3D2E4; --white:#fff; --focus:#1D5F94;
   --pink:#F2679D; --blue:#4FB8F5; /* logo 那個 X 的兩色 */
   --n1:var(--pink); --n2:var(--blue); --rim:#fff; /* note 排列的圖：tap、滑星、白邊。跟遊戲和影片一致，不跟著主色換 */
   /* 主色：大面積的底、五邊圖、強調的字。後面四階是強調字、淺底、線、深底上用的
      輔色：和主色對照的那一邊、連結；--tint 是整段的淺底，--face 是五邊圖的盤面。--dusk 是首頁漸層的兩端 */
-  --main:var(--pink); --main-ink:#B4235A; --main-soft:#F9B8D1; --main-line:#D93F7D; --main-deep:#7D2149;
-  --sub:var(--blue); --sub-ink:#1D5F94; --tint:#E5F0FF; --tint-2:#D2E4FB; --face:#F3F8FF;
-  --dusk:#E7C7E3,#B6DEFC;
-  --r:16px; --gap:16px;
-  /* 名稱與按鈕、要讀的句子、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
-  --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --read:var(--font); --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
-}
-:root[data-main=blue]{
   --main:var(--blue); --main-ink:#1D5F94; --main-soft:#B2E1FF; --main-line:#0F86CC; --main-deep:#174D78;
   --sub:var(--pink); --sub-ink:#B4235A; --tint:#FFE9F0; --tint-2:#FFD8E5; --face:#FEF5F8;
   --dusk:#B6DEFC,#E7C7E3;
+  --r:16px; --gap:16px;
+  /* 名稱與按鈕、要讀的句子、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
+  --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --read:"Huninn",var(--font); --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
+}
+/* 粉藍對調的另一組。專案介紹固定用這組：淺藍底配粉色，不跟著主色換。data-main=pink 是 demo 的換色開關 */
+:root[data-main=pink],#about{
+  --main:var(--pink); --main-ink:#B4235A; --main-soft:#F9B8D1; --main-line:#D93F7D; --main-deep:#7D2149;
+  --sub:var(--blue); --sub-ink:#1D5F94; --tint:#E5F0FF; --tint-2:#D2E4FB; --face:#F3F8FF;
+  --dusk:#E7C7E3,#B6DEFC;
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:70px;@media(prefers-reduced-motion:no-preference){scroll-behavior:smooth}}
@@ -169,17 +170,17 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 .demo #demoTone{display:flex;align-items:center;gap:10px;width:auto;padding:0 18px 0 14px;border-left:2px solid #4C5563;border-radius:0 99px 99px 0;font:inherit;font-size:16px;white-space:nowrap}
 .dots{position:relative;flex:none;width:32px;height:28px}
 .dots::before,.dots::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px var(--ink);forced-color-adjust:none}
-.dots::before{left:0;top:0;z-index:1;background:var(--pink)}
-.dots::after{right:0;bottom:0;background:var(--blue);scale:.7}
-[data-main=blue] .dots{rotate:180deg}
-[data-main=blue] .dots::before{z-index:0;scale:.7}
-[data-main=blue] .dots::after{z-index:1;scale:1}
+.dots::before{left:0;top:0;z-index:1;background:var(--blue)}
+.dots::after{right:0;bottom:0;background:var(--pink);scale:.7}
+[data-main=pink] .dots{rotate:180deg}
+[data-main=pink] .dots::before{z-index:0;scale:.7}
+[data-main=pink] .dots::after{z-index:1;scale:1}
 @media(prefers-reduced-motion:no-preference){
   .dots{transition:rotate .5s cubic-bezier(.5,0,.1,1)}
   .dots::before,.dots::after{transition:scale .5s cubic-bezier(.5,0,.1,1),z-index 0s .2s}
-  @media(hover:hover){.demo button:hover .dots{rotate:35deg}[data-main=blue] .demo button:hover .dots{rotate:215deg}}
+  @media(hover:hover){.demo button:hover .dots{rotate:35deg}[data-main=pink] .demo button:hover .dots{rotate:215deg}}
 }
-:root:not([data-main=blue]) .to-pink,[data-main=blue] .to-blue{display:none}
+:root:not([data-main=pink]) .to-blue,[data-main=pink] .to-pink{display:none}
 .demo :focus-visible{outline-color:#fff;outline-offset:-3px}
 
 @media(max-width:820px){

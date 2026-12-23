@@ -16,7 +16,15 @@ const DEF = {
   讀星: ['slide', '譜面中有多少需要判讀滑星的段落。', '分數高：常常好幾條滑星同時在跑，要判斷先滑哪一條。'],
   刷鍵: ['sweep', '譜面中有多少刷鍵的段落。', '分數高：整首歌有很長的時間都在刷鍵。'],
 };
-const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, q: intro[name].q, story: intro[name].p, songs: songs[name]}));
+// 大卡展開的標題：連名稱約 15 字，寫成一個問題，分數高低就是答案
+const TITLE = {
+  擊速: '最密的那一段，手要敲多快',
+  爆發: '會不會突然來一段很密的',
+  位移: '打完這張譜，手要跑多遠',
+  讀星: '多常同時出現好幾條滑星',
+  刷鍵: '整首歌有多少時間都在刷',
+};
+const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, title: TITLE[name], q: intro[name].q, story: intro[name].p, songs: songs[name]}));
 
 /* ---------- 五邊圖 ---------- */
 // 第 i 個角在半徑 r（0–100）的位置，擊速在正上方，順時針
@@ -102,6 +110,7 @@ function go(next, {to = 'push', fade = true} = {}) {
   if ('i' in next && next.i !== was.i && !('k' in next)) state.k = 0;
   if (to && state.i !== was.i) try { history[to + 'State'](null, '', url()); } catch {} // Safari 短時間內改太多次網址會丟錯，少記一次沒關係
   const draw = () => view?.show(state, was); // 手機預覽是內嵌的，可能在畫面建好前就被叫到，先記住就好
+  if (fade) view?.before?.(state, was);
   return fade ? smooth(draw) : Promise.resolve(draw());
 }
 // 過場約 0.3 秒（時間寫在 index.html 的 ::view-transition）。回傳的 promise 在畫面更新後完成，要移動焦點就等它
@@ -145,12 +154,13 @@ function start() {
   const change = id => smooth(() => { const here = root.getBoundingClientRect().top < innerHeight * .5, i = state.i; use(id); history.replaceState(null, '', url()); if (here) land(i); });
   $('demoPick').addEventListener('change', e => change(e.target.value));
   for (const [id, step] of [['demoPrev', -1], ['demoNext', 1]]) $(id).addEventListener('click', () => change(designs[(designs.indexOf(cur) + step + designs.length) % designs.length].id));
-  // 粉藍對調：新的顏色從按鈕蓋過整頁。藍色記在網址的 color=blue，重新整理或傳給別人都一樣
+  // 粉藍對調：新的顏色從按鈕蓋過整頁。預設是藍色，粉色記在網址的 color=pink，重新整理或傳給別人都一樣
   $('demoTone').addEventListener('click', () => {
     const r = $('demoTone').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     smooth(() => {
-      const blue = page.dataset.main !== 'blue', u = new URL(location);
-      page.dataset.main = blue ? 'blue' : 'pink'; blue ? u.searchParams.set('color', 'blue') : u.searchParams.delete('color'); history.replaceState(history.state, '', u);
+      const pink = page.dataset.main !== 'pink', u = new URL(location);
+      if (pink) { page.dataset.main = 'pink'; u.searchParams.set('color', 'pink'); } else { delete page.dataset.main; u.searchParams.delete('color'); }
+      history.replaceState(history.state, '', u);
     }, () => page.animate({clipPath: [0, far].map(d => `circle(${d}px at ${x}px ${y}px)`)}, {duration: 450, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)'}));
   });
   const i = slugAt(); if (i >= 0) state = {i, k: 0};
