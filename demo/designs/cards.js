@@ -251,6 +251,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     document.addEventListener('keydown', back);
     const fit = () => { const i = api.state.i; bars.forEach((b, j) => paint(b, j, form(i >= 0))); if (i >= 0) { seat(i); slide(i, 'instant'); } };
     const sizes = [wide, short, mid]; sizes.forEach(m => m.addEventListener('change', fit));
+    const fill = () => window.TALK?.fill(q('.flow')); addEventListener('resize', fill); // 只有先放的幹話才需要
 
     return {
       before(next, was) { grid.classList.toggle('same', mid.matches && was.i >= 0 && next.i >= 0); }, // 過場開始前決定哪些東西要動
@@ -265,10 +266,11 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
           if (open) {
             const m = metrics[i];
             seat(i); panel.setAttribute('aria-labelledby', bars[i].id);
-            q('.title').innerHTML = `<span class="lead ph"><span class="name">${m.name}</span>：</span>${ph(m.title)}`;
+            q('.title').innerHTML = `<span class="lead ph"><span class="name">${m.name}</span>${m.colon}</span>${ph(m.title)}`;
             q('.story').style.setProperty('--len', m.story.join('').length);
             q('.story').innerHTML = m.story.map(t => { const n = t.search(/(\p{Script=Han}\P{Script=Han}*){3}$/u); return `<p>${esc(t.slice(0, n))}<span class="end">${esc(t.slice(n))}</span></p>`; }).join('');
             list.innerHTML = html.songs(i, k);
+            fill();
           }
           if (fly) from.forEach((a, j) => { const b = seen(j); if (a.dataset.form !== b.dataset.form) glide(a, b); });
           // 直式：展開的那張移到頁首下面，收起時留在原位。寬畫面：只有已經往下捲過頭才拉回來，不然會停在半張面板上
@@ -291,7 +293,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
         else if (wide.matches) root.parentNode.scrollIntoView({behavior: 'instant'});
         else if (cards[i].classList.contains('on')) place(cards[i], 82);
       },
-      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); },
+      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); removeEventListener('resize', fill); },
     };
   },
 });

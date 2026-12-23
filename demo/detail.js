@@ -24,7 +24,9 @@ const TITLE = {
   讀星: '多常同時出現好幾條滑星',
   刷鍵: '整首歌有多少時間都在刷',
 };
-const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, title: TITLE[name], q: intro[name].q, story: intro[name].p, songs: songs[name]}));
+// talk.js 有給標題和內文就用它的（先放的幹話，沒有標點），沒有就用原本的說明
+const TALK = window.TALK?.text || {};
+const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, title: TITLE[name], colon: '：', q: intro[name].q, story: intro[name].p, songs: songs[name], ...(TALK[name] && {...TALK[name], colon: ''})}));
 
 /* ---------- 五邊圖 ---------- */
 // 第 i 個角在半徑 r（0–100）的位置，擊速在正上方，順時針
