@@ -41,6 +41,7 @@ DETAIL.add({
 .d-cards .end{white-space:nowrap} /* 最後一行至少三個字，標點不算 */
 .d-cards .flow{--lh:calc(var(--fs)*1.75)}
 .d-cards .story{font-size:calc(var(--fs)/var(--z,1));line-height:calc(var(--lh)/var(--z,1))} /* --z 是使用者自己把文字放大的倍率，由 typeset() 量 */
+.d-cards .story:not(.para){text-align:justify} /* 分好幾段的，段尾常常排不滿，兩端對齊會把字拉開，所以靠左 */
 .d-cards .story p+p{margin-top:calc(var(--lh)*var(--para,.35))}
 .d-cards .plot{width:min(100%,400px);margin-inline:auto}
 .d-cards .radar{overflow:visible}
@@ -80,7 +81,6 @@ DETAIL.add({
   .d-cards .text{display:block}
   .d-cards .intro{margin-bottom:14px}
   .d-cards .flow{--top-rows:5;--low-rows:11;display:flow-root;position:relative} /* typeset() 還沒排之前（例如列印）先用的行數 */
-  .d-cards .story:not(.para){text-align:justify} /* 分好幾段的，段尾常常排不滿，兩端對齊會把字拉開，所以靠左 */
   .d-cards .story::before{content:"";float:right;width:calc(50% + var(--p)/2);height:calc((var(--top-rows) + var(--low-rows))*var(--lh));shape-outside:inset(calc(var(--top-rows)*var(--lh) + 1px) 0 0)}
   .d-cards .plot{position:absolute;right:0;top:calc(var(--top-rows)*var(--lh) + 12px);width:calc(50% - var(--p)/2)}
   .d-cards .chart{max-width:440px;margin-inline:auto}
