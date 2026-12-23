@@ -34,7 +34,7 @@ const corner = (i, r = 100) => { const a = (-90 + 72 * i) * Math.PI / 180; retur
 // v 是五個分數；on 是要強調的指標；mini 是小圖，只標出強調的數字；score 為 false 時只寫名稱，不寫分數
 function radar(v, {on = -1, mini = false, score = true} = {}) {
   const ring = k => metrics.map((_, i) => corner(i, 100 * k).join()).join(' ');
-  // 角上的字貼著五邊形的角；兩行（名稱、分數）以角為中心
+  // 角上的字貼著五邊形的角；兩行（名稱、分數）以角為中心，不寫分數的只有一行名稱，字大一點
   const label = !score
     ? (m, i) => { const c = i === on, s = c ? 25 : 20, [x, y] = [[0, -124], [133, -40], [100, 101], [-100, 101], [-133, -40]][i]; return `<text class="${c ? 'on' : ''}" x="${x}" y="${y + s * .36}" font-size="${s}" text-anchor="middle">${m.name}</text>`; }
     : mini
@@ -97,7 +97,7 @@ function player(video, button) {
 /* ---------- 共用的小塊 HTML ---------- */
 const html = {
   screen: `<div class="screen"><video width="720" height="720" muted loop playsinline preload="none"></video><button class="btn alt sm" type="button">暫停</button></div>`,
-  songs: (i, k) => metrics[i].songs.map((x, j) => `<button type="button" aria-pressed="${j === k}" data-k="${j}"><i>${x.lv}</i><span>${esc(x.name)}</span><small>${x.type} ${x.diff}</small></button>`).join(''),
+  songs: (i, k) => metrics[i].songs.map((x, j) => `<button type="button" aria-pressed="${j === k}" data-k="${j}"><i>${x.lv}</i><span${/[ぁ-ヿ]/.test(x.name) ? ' lang="ja"' : ''}>${esc(x.name)}</span><small>${x.type} ${x.diff}</small></button>`).join(''),
   // 問句在逗號處才斷行
   q: i => metrics[i].q.match(/[^，]+，?/g).map(t => `<span class="ph">${esc(t)}</span>`).join(''),
   story: i => metrics[i].story.map(t => `<p>${tail(t)}</p>`).join(''),
