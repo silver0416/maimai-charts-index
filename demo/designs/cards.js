@@ -1,4 +1,4 @@
-// 設計「大卡展開」（使用者自己畫的兩張稿）：五張直的粉紅卡，點了那張就長成左邊的大面板，其餘收成右邊的橫條；
+// 設計「大卡展開」（使用者自己畫的三張稿）：五張直的粉紅卡，點了那張就長成左邊的大面板，其餘收成右邊的橫條；
 // 直式畫面照手繪稿疊成五個橫條，點了往下長
 {
 // 橫式畫面才放得下直卡；矮的橫式畫面（手機打橫）卡片短，note 改用橫的排法
@@ -29,18 +29,23 @@ DETAIL.add({
 }
 .d-cards .bar:active .face{clip-path:inset(calc(var(--s) + 4px) round var(--r))}
 
-/* 展開的內容。閱讀順序固定是標題、內文、五邊圖、播放器、選曲：窄的時候就這樣由上到下，寬的時候位置會換，HTML 的順序不變 */
-.d-cards .panel{--p:clamp(20px,2.9cqi,52px);--ts:clamp(24px,3.9cqi,72px);--fs:clamp(17px,1.7cqi,30px);--R:min(100cqi - 2*var(--p),400px);position:relative;container:panel/inline-size}
-.d-cards .panel[hidden],.d-cards .close{display:none}
+/* 展開的內容。閱讀順序固定是名稱、一句話、內文、五邊圖、播放器、選曲：窄的時候就這樣由上到下，寬的時候位置會換，HTML 的順序不變 */
+.d-cards .panel{--p:clamp(20px,2.9cqi,52px);--ts:clamp(24px,3.9cqi,72px);--fs:clamp(17px,1.7cqi,30px);position:relative;container:panel/inline-size}
+.d-cards .panel[hidden],.d-cards :is(.close,.title){display:none} /* 直式畫面的名稱就在上面那一條，不用再寫一次 */
 .d-cards .body{display:grid;gap:22px;padding:20px var(--p) var(--p)}
 .d-cards :is(.text,.flow){display:grid;gap:14px}
-.d-cards .title{margin:0;font:var(--bold) var(--ts)/1.25 var(--head);word-break:keep-all;text-wrap:balance}
-.d-cards .lead{display:none} /* 直式畫面的名稱就在上面那一條，標題不用再寫一次 */
-.d-cards .name{display:inline-block}
+.d-cards :is(.title,.intro){margin:0;font:var(--bold) var(--ts)/1.25 var(--head);word-break:keep-all;text-wrap:balance}
 .d-cards .end{white-space:nowrap} /* 最後一行至少三個字，標點不算 */
-.d-cards .story{font-size:var(--fs);line-height:1.75}
-.d-cards .story p+p{margin-top:clamp(.25em,(260 - var(--len))*.0085em,1.3em)} /* --len 是這段文字的字數：字少的段落拉開一點，左下角才不會空一大塊 */
-.d-cards .plot{position:relative;width:var(--R);margin-inline:auto} /* --R 是五邊圖的寬 */
+.d-cards .flow{--lh:calc(var(--fs)*1.75)}
+.d-cards .story{font-size:var(--fs);line-height:var(--lh)}
+.d-cards .story p+p{margin-top:calc(var(--lh)*var(--para,.35))}
+.d-cards .plot{width:min(100%,400px);margin-inline:auto}
+.d-cards .radar{overflow:visible}
+.d-cards .radar .on{fill:var(--main-ink);stroke:#fff;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
+.d-cards :is(.key,.note){color:var(--ink);font-size:var(--tip,14px);line-height:1.4;text-align:center;white-space:nowrap}
+.d-cards .key{gap:.5em;margin-top:10px}
+.d-cards .key::before{width:1.6em;border-color:var(--ink)}
+.d-cards .note{margin-top:8px}
 .d-cards .side{display:grid;align-content:start;gap:12px}
 .d-cards .cap{font:var(--bold) clamp(18px,1.8cqi,30px)/1.25 var(--head)}
 .d-cards .screen{max-width:440px}
@@ -48,13 +53,9 @@ DETAIL.add({
 .d-cards video{position:relative;background:none} /* 影片還沒來之前，看到的是底下那張靜止圖 */
 .d-cards .swap video{clip-path:inset(50%)}
 .d-cards .screen .btn{right:max(0px,14.6% - 56px);bottom:max(0px,14.6% - 40px)} /* 圓越大，方框的角離圓越遠 */
-/* 虛線的說明放在五邊圖右上角的空位，兩行，和旁邊「擊速」那兩行上下置中 */
-.d-cards .key{display:block;position:absolute;right:0;top:8.7%;translate:0 -50%;color:var(--ink);font-size:max(clamp(13px,var(--R)*.0515,14px),min(var(--R)*.042,22px));line-height:1.4;white-space:nowrap}
-.d-cards .key::before{display:inline-block;width:1.3em;margin-right:.4em;border-color:var(--ink);vertical-align:.3em}
-.d-cards .radar .on{fill:var(--main-ink);stroke:#fff;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
 /* 選曲：和右邊的指標橫條同一套，實心色塊加大字；移上去時底色往外長、數字變大，旁邊的不會動。選到的變黑，和下面的播放器同色 */
 .d-cards .songs{grid-template-columns:auto minmax(0,1fr);align-content:start;gap:10px 0;container-type:inline-size}
-.d-cards .songs button{position:relative;z-index:0;grid-column:1/-1;grid-template-columns:subgrid;gap:0;min-height:clamp(62px,17cqi,92px);padding:9px 14px 9px 16px;border:0;border-radius:var(--r);background:none;font-size:clamp(16px,4cqi,23px)}
+.d-cards .songs button{position:relative;z-index:0;grid-column:1/-1;grid-template-columns:subgrid;gap:0;min-height:var(--sh,clamp(62px,17cqi,92px));padding:var(--sp,9px) 14px var(--sp,9px) 16px;border:0;border-radius:var(--r);background:none;font-size:clamp(16px,4cqi,23px)}
 .d-cards .songs button::before{content:"";position:absolute;z-index:-1;inset:-5px;background:var(--main-soft);clip-path:inset(5px round var(--r))}
 .d-cards .songs button:active::before{clip-path:inset(8px round var(--r))}
 .d-cards .songs i,.d-cards .songs [aria-pressed=true] i{padding:0;background:none;color:inherit;font-size:clamp(31px,9.6cqi,54px);line-height:1;text-align:left;transform-origin:0 50%}
@@ -66,35 +67,54 @@ DETAIL.add({
 @media(hover:hover){.d-cards .songs button:hover:not(:active)::before{clip-path:inset(0 round calc(var(--r) + 3px))}.d-cards .songs button:hover i{scale:1.12}}
 @media(prefers-reduced-motion:no-preference){.d-cards .songs button::before{transition:clip-path .2s cubic-bezier(.2,1.5,.4,1),background-color .15s}.d-cards .songs i{transition:scale .2s cubic-bezier(.2,1.5,.4,1)}}
 .d-cards .on .face{background:var(--main-soft);clip-path:inset(var(--s) round var(--r) var(--r) 0 0)}
-/* 文字沿著五邊圖的外框繞：內文前面有一塊看不見的浮動區佔位，圖疊在它上面，這樣 HTML 裡圖才能排在內文後面。
-   --drop 是圖上面先放多高的字；多邊形照圖上最外面的字圍一圈 */
+/* 平板和打橫的手機：左右兩欄一樣寬。內文先排 --top-rows 行整寬的，再收進左欄排 --low-rows 行，右欄放五邊圖；播放器和選曲接在下面，也是一欄一個。
+   內文前面有一塊看不見的浮動區替圖佔位，圖疊在它上面，這樣 HTML 裡圖才能排在內文後面 */
 @container panel (min-width:540px){
-  .d-cards .body{--R:clamp(264px,46cqi,360px);--drop:92px;--fs:clamp(17px,2.4cqi,19px)}
+  .d-cards .body{--cols:2;--fs:clamp(17px,2.4cqi,19px)}
   .d-cards .text{display:block}
-  .d-cards .title{margin-bottom:14px}
+  .d-cards .intro{margin-bottom:14px}
   .d-cards .flow{display:flow-root;position:relative}
-  .d-cards .story::before{content:"";float:right;width:var(--R);height:calc(var(--drop) + var(--R)*.9);shape-margin:14px;shape-outside:polygon(41% calc(var(--drop) + var(--R)*.01),3% calc(var(--drop) + var(--R)*.31),3% calc(var(--drop) + var(--R)*.46),16% calc(var(--drop) + var(--R)*.76),16% 100%,100% 100%,100% calc(var(--drop) + var(--R)*.31),59% calc(var(--drop) + var(--R)*.01))}
-  .d-cards .plot{position:absolute;right:0;top:var(--drop);pointer-events:none} /* 圖的框是方的，會疊到繞在旁邊的字；讓滑鼠穿過去，字才選得到 */
+  .d-cards .story{text-align:justify}
+  .d-cards .story::before{content:"";float:right;width:calc(50% + var(--p)/2);height:calc((var(--top-rows) + var(--low-rows))*var(--lh));shape-outside:inset(calc(var(--top-rows)*var(--lh) + 1px) 0 0)}
+  .d-cards .plot{position:absolute;right:0;top:calc(var(--top-rows)*var(--lh) + 12px);width:calc(50% - var(--p)/2)}
+  .d-cards .chart{max-width:440px;margin-inline:auto}
   .d-cards .side{grid-template:auto 1fr/repeat(2,minmax(0,1fr));column-gap:var(--p)}
   .d-cards .stage{grid-area:1/1/3/2}
   .d-cards .cap{grid-area:1/2}
   .d-cards .songs{grid-area:2/2}
 }
-/* 電腦：文字橫跨左邊和中間，圖停在中間的下面，最下面那排分數和旁邊播放器的底邊切齊（.878 是那排字在圖上的高度）；選曲在播放器上面。字級和圖都跟著面板的寬和高走，最長的「位移」才放得下。
+/* 電腦：照使用者畫的格線排。上下對半；最右一欄是播放器的直徑（--D）加兩邊留白，剩下的平分給文字和五邊圖。數字是草圖上量到的比例，都跟著面板的高（--h）走。
+   ・內文先橫跨左邊兩欄，到中線收進左欄。第 n 行剛好停在中線上，最後一行和圖說同一個底，字級和行數由 typeset() 挑
+   ・三首歌的底停在中線，寬和播放器一樣
    直式畫面和很矮的視窗不用這個排法，由上到下讀才會是同一個順序 */
 @media ${WIDE} and (min-height:560.1px){@container panel (min-width:700px){
-  .d-cards .body{--top:calc(var(--ts)*1.25);--R:min(36cqi,var(--h)*.58);--drop:calc(var(--h) - var(--p)*2 - var(--top) - 14px - var(--R)*.878);--fs:clamp(16px,.85cqi + var(--h)*.0145,30px);grid-template-columns:minmax(0,1fr) 31cqi;gap:0 clamp(24px,3cqi,56px);padding:var(--p)}
-  .d-cards .flow{margin-bottom:calc(var(--R)*-.022)} /* 圖的框比最下面那排字多出一點空白，不算進高度，兩邊才會真的切齊 */
-  .d-cards .side{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);min-height:calc(var(--h) - var(--p)*2)}
-  .d-cards .cap{grid-area:1/1;line-height:var(--top)}
-  .d-cards .songs{grid-area:2/1}
-  .d-cards .stage{grid-area:3/1;container-type:size;display:grid;place-items:end center;padding-top:8px} /* 播放器用掉選曲剩下的高度，歌名換行時自己縮小 */
-  .d-cards .screen{width:min(100cqw,100cqh);max-width:none;margin:0}
+  .d-cards :is(.body,.close){--p:3.85cqi;--top:calc(var(--h)*.04)}
+  .d-cards .body{--cols:3;--foot:calc(var(--h)*.035);--D:min(var(--h)*.3965,100cqi/3 - 2*var(--p));--tip:clamp(14px,var(--D)*.0593,22px);--ts:min(4.3cqi,var(--h)*.068);--fs:clamp(16px,.85cqi + var(--h)*.0145,30px);--row:calc(var(--h)*.08);
+    grid-template:calc(var(--h)/2) minmax(calc(var(--h)/2),auto)/repeat(2,minmax(0,1fr)) calc(var(--D) + 2*var(--p));gap:0;padding:0}
+  .d-cards .text{grid-area:1/1/3/3;position:relative;padding:var(--top) var(--p) 0}
+  .d-cards :is(.title,.intro){height:var(--row);line-height:var(--row);white-space:nowrap}
+  .d-cards .intro{margin:calc(var(--h)*.027) 0 0;font-size:min(3.1cqi,var(--h)*.0495)}
+  .d-cards .flow{--lh:calc((var(--h)/2 - var(--foot))/var(--low-rows));position:static;padding-bottom:var(--foot)}
+  .d-cards .story{margin-top:calc(var(--h)*.273 - var(--top-rows)*var(--lh) + (var(--lh) - var(--fs))/2);margin-bottom:calc((var(--fs) - var(--lh))/2)}
+  .d-cards .story::before{width:calc(50% + var(--p));height:calc((var(--top-rows) + var(--low-rows) + var(--more-rows,0) - .5)*var(--lh))}
+  .d-cards .plot{left:50%;right:1cqi;top:calc(var(--h)/2);width:auto;height:calc(var(--h)/2);margin:0}
+  .d-cards .chart{width:min(100%,var(--h)*.525);max-width:none;margin:calc(var(--h)*.0157) auto 0}
+  .d-cards :is(.key,.note){position:absolute;inset:auto 0 var(--foot);margin:0;line-height:1}
+  .d-cards .side{grid-area:1/3/3/4;grid-template:calc(var(--h)*.158) calc(var(--h)*.342) calc(var(--h)/2)/minmax(0,1fr);gap:0;padding-inline:var(--p)}
+  .d-cards .cap{grid-area:1/1;align-self:end;font-size:clamp(18px,var(--h)*.031,30px);line-height:1}
+  .d-cards .songs{grid-area:2/1;--sh:max(55px,var(--h)*.085);--sp:2px;align-content:space-between;gap:0;padding-top:calc(var(--h)*.0243)}
+  .d-cards .songs button{padding-inline:clamp(10px,5.45cqi,22px) clamp(8px,4.67cqi,18px);font-size:clamp(clamp(14px,6.8cqi,15px),5.93cqi,24px)}
+  .d-cards .songs i,.d-cards .songs [aria-pressed=true] i{min-width:0;margin-right:3.9cqi;font-size:clamp(26px,11.9cqi,48px)}
+  .d-cards .songs small{font-size:clamp(14px,5.2cqi,20px)}
+  .d-cards .songs :is(span,small){line-height:1.15}
+  .d-cards .songs .two{font-size:max(14px,.92em);line-height:1.1}
+  .d-cards .stage{grid-area:3/1;position:relative;padding-top:calc(var(--h)*.0284)}
+  .d-cards .screen{width:var(--D);max-width:none}
 }}
 
 @media ${WIDE}{
   /* 取整數：邊緣落在半個像素上時，note 被切掉的地方會多一條淺線 */
-  .d-cards{--W:calc(round(down,min(100vw - 72px,max(1560px,(100svh - 250px)*2.25)) - 64px,10px) + 64px);--t:round(clamp(28px,var(--W)*.029,64px),4px);--g:16px;--gb:12px;--h:calc(round(down,max(100svh - 202px - var(--t)*1.25,590px) - 48px,5px) + 48px);--b:calc((var(--h) - 4*var(--gb))/5);--card:calc((var(--W) - 4*var(--g))/5);--pad:calc(var(--W)*.018)}
+  .d-cards{--W:calc(round(down,min(100vw - 72px,max(1560px,(100svh - 250px)*2.25)) - 64px,10px) + 64px);--t:round(clamp(28px,var(--W)*.029,64px),4px);--g:16px;--gb:12px;--h:calc(round(down,clamp(590px,100svh - 202px - var(--t)*1.25,var(--W)*.58) - 48px,5px) + 48px);--b:calc((var(--h) - 4*var(--gb))/5);--card:calc((var(--W) - 4*var(--g))/5);--pad:calc(var(--W)*.018)}
   .d-cards .in{padding-block:28px 84px}
   .d-cards h2{margin-bottom:20px}
   .d-cards .card,.d-cards h3{display:contents}
@@ -109,13 +129,13 @@ DETAIL.add({
   .d-cards .open .bar .tag{font-size:max(20px,var(--W)*.024)}
   .d-cards .on .face{clip-path:inset(var(--s) round var(--r))}
   .d-cards .panel{grid-area:1/1;min-height:var(--h);border-radius:var(--r);background:var(--main);overflow:clip}
-  .d-cards .close{display:inline-flex;position:absolute;z-index:1;right:var(--p);top:calc(var(--p) + var(--ts)*.625 - 22px);width:44px;padding:0} /* 和標題同一行 */
-  .d-cards .lead{display:inline-block}
+  .d-cards .title{display:block}
+  .d-cards .close{display:inline-flex;position:absolute;z-index:1;right:var(--p);top:var(--top,16px);width:44px;padding:0}
   .d-cards .body{min-height:var(--h)}
 }
 /* 視窗不夠寬：五個橫條在面板上面排成一列，往下捲時停在頁首下面。橫條的長寬比不變，排不下就左右滑 */
 @media ${MID}{
-  .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:max(100svh - 106px - var(--b),560px);display:block}
+  .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:clamp(560px,100svh - 106px - var(--b),var(--W)*.75);display:block}
   .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:70px;padding-block:10px 12px;background:#fff}
   .d-cards .open .bar{flex:none;width:var(--bw);margin:0;position:relative;top:auto}
   .d-cards .panel button{scroll-margin-top:calc(var(--b) + 40px)} /* 用鍵盤移動時，焦點不會躲在選單底下 */
@@ -126,6 +146,8 @@ DETAIL.add({
   .d-cards .open .bar{contain:layout;outline-offset:-3px}
 }
 @media ${SHORT}{
+  .d-cards .title{margin-bottom:4px;font-size:calc(var(--ts)*1.15)}
+  .d-cards .intro{font-size:calc(var(--ts)*.9)}
   .d-cards{--W:calc(100vw - 56px);--g:10px;--gb:8px;--h:256px;--pad:14px}
   .d-cards .in{padding-block:14px 48px}
   .d-cards h2{margin-bottom:10px}
@@ -193,8 +215,8 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
         <h3><button class="bar note-host" type="button" id="cards-${m.slug}" aria-controls="cards-panel"><span class="face"><span class="pic"></span><span class="tag">${m.name}</span></span></button></h3></div>`).join('')}</div>
       <div class="panel" id="cards-panel" role="region" hidden>
         <div class="body">
-          <div class="text"><h4 class="title"></h4><div class="flow"><div class="story"></div><div class="plot"><p class="key">虛線是同等級<br>譜面的平均，5 分</p><div class="chart"></div></div></div></div>
-          <div class="side"><div class="stage">${html.screen}</div><p class="cap" id="cards-songs">示範曲</p><div class="songs" role="group" aria-labelledby="cards-songs"></div></div>
+          <div class="text"><h4 class="title"><span class="name"></span></h4><p class="intro"></p><div class="flow"><div class="story"></div><div class="plot"><div class="chart"></div><p class="key">虛線是同等級譜面的平均</p></div></div></div>
+          <div class="side"><div class="stage">${html.screen}<p class="note">圓圈裡是示範曲的譜面片段</p></div><p class="cap" id="cards-songs">示範曲</p><div class="songs" role="group" aria-labelledby="cards-songs"></div></div>
         </div>
         <button class="btn alt sm close" type="button" aria-label="回到五個指標"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
       </div></div></div>`;
@@ -251,7 +273,39 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     document.addEventListener('keydown', back);
     const fit = () => { const i = api.state.i; bars.forEach((b, j) => paint(b, j, form(i >= 0))); if (i >= 0) { seat(i); slide(i, 'instant'); } };
     const sizes = [wide, short, mid]; sizes.forEach(m => m.addEventListener('change', fit));
-    const fill = () => window.TALK?.fill(q('.flow')); addEventListener('resize', fill); // 只有先放的幹話才需要
+    // 內文繞著五邊圖排成倒 L 形：上面 n 行整寬，下面 m 行只佔左欄，最後一行和圖說同高，所以行高＝那一塊的高 ÷ m。
+    // 先用除法估（全形字一樣寬），挑好字級和行數才真的排，排出來多一行就再縮小一點：整個只重排兩三次，過場才不會卡
+    function typeset() {
+      const names = [...list.querySelectorAll('span')]; names.forEach(e => e.className = ''); // 歌名要排兩行：字小一點，按鈕才不會擠
+      names.map(e => e.offsetHeight > parseFloat(getComputedStyle(e).lineHeight) * 1.5).forEach((two, j) => { if (two) names[j].className = 'two'; });
+      const flow = q('.flow'), story = q('.story'), last = story.lastElementChild; flow.removeAttribute('style');
+      const css = getComputedStyle(flow), cols = +css.getPropertyValue('--cols'); if (!last || !cols) return;
+      const set = o => { for (const k in o) flow.style.setProperty('--' + k, o[k]); }, box = e => e.getBoundingClientRect(), size = parseFloat(getComputedStyle(last).fontSize);
+      set({'top-rows': 1, 'low-rows': 9});
+      const plot = box(q('.plot')), wide = story.clientWidth, slim = wide - parseFloat(getComputedStyle(story, '::before').width), fixed = cols === 3;
+      const low = fixed ? plot.height - parseFloat(getComputedStyle(q('.key')).bottom) : plot.height + 12, top = fixed && plot.top - box(q('.intro')).bottom - plot.height * .07;
+      const texts = [...story.children].map(p => [...p.textContent].reduce((w, c) => w + (c < '\u2000' ? .6 : 1), 0));
+      const rows = (n, fs, gap = .35) => texts.reduce((y, w, k) => { y += k && gap; for (; w > 0; y++) w -= Math.floor((y + 1 > n + .05 ? slim : wide) / fs); return y; }, 0);
+      const biggest = (min, max, step, ok) => { let v = max; while (v > min && !ok(v)) v -= step; return v < min || !ok(v) ? 0 : v; };
+      let best;
+      if (fixed) for (const [least, tight] of [[15, 1.6], [14, 1.5]]) { // 每個 m 找出放得下的最大字級，挑行高最接近字級 1.8 倍的那組；真的放不下才用小字、排緊一點
+        for (let m = Math.ceil(low / size / 2.4); low / m >= least * tight; m++) {
+          const lh = low / m, n = Math.max(1, Math.floor((top - size) / lh) + 1), fs = biggest(Math.max(least, lh / 2.1), Math.min(size * 1.15, lh / tight), .1, v => rows(n, v) <= n + m), off = Math.abs(lh / fs - 1.8);
+          if (fs && (!best || off < best.off - .02)) best = {n, m, lh, fs, off}; // 差不多好就選字大的
+        }
+        if (best) break;
+      } else { // 高度不固定的畫面：n 往上加到放得下為止
+        const m = Math.round(low / size / 1.75), lh = low / m; let n = 1; while (rows(n, size) > n + m && n < 60) n++;
+        best = {n, m, lh, fs: biggest(size, size * 1.06, .1, v => rows(n, v) <= n + m) || size};
+      }
+      best ||= {n: Math.max(1, Math.floor((top - 14) / 24) + 1), m: Math.round(low / 24), lh: low / Math.round(low / 24), fs: 14};
+      let {n, m, lh, fs} = best, para = fixed && biggest(.35, 1, .05, v => rows(n, fs, v) <= n + m) || .35;
+      set({'top-rows': n, 'low-rows': m, lh: lh + 'px', fs: fs + 'px', para});
+      const over = () => box(last).bottom - (lh - fs) / 2 - box(q('.key')).bottom; // 最後一行比圖說低多少
+      for (let k = 0; k < 12 && over() > 2; k++) set(para > .35 ? {para: para = .35} : fs > 14.2 ? {fs: (fs -= .2) + 'px'} : fixed ? {} : {'top-rows': ++n});
+      for (let k = 1; k < 60 && over() > (k - 1) * lh + 2; k++) set({'more-rows': k}); // 字太多：面板往下長，多的字留在左欄
+    }
+    const again = () => requestAnimationFrame(typeset), watch = new ResizeObserver(again); watch.observe(panel); document.fonts.addEventListener('loadingdone', again);
 
     return {
       before(next, was) { grid.classList.toggle('same', mid.matches && was.i >= 0 && next.i >= 0); }, // 過場開始前決定哪些東西要動
@@ -266,11 +320,10 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
           if (open) {
             const m = metrics[i];
             seat(i); panel.setAttribute('aria-labelledby', bars[i].id);
-            q('.title').innerHTML = `<span class="lead ph"><span class="name">${m.name}</span>${m.colon}</span>${ph(m.title)}`;
-            q('.story').style.setProperty('--len', m.story.join('').length);
+            q('.name').textContent = m.name; q('.intro').innerHTML = ph(m.title);
             q('.story').innerHTML = m.story.map(t => { const n = t.search(/(\p{Script=Han}\P{Script=Han}*){3}$/u); return `<p>${esc(t.slice(0, n))}<span class="end">${esc(t.slice(n))}</span></p>`; }).join('');
             list.innerHTML = html.songs(i, k);
-            fill();
+            typeset();
           }
           if (fly) from.forEach((a, j) => { const b = seen(j); if (a.dataset.form !== b.dataset.form) glide(a, b); });
           // 直式：展開的那張移到頁首下面，收起時留在原位。寬畫面：只有已經往下捲過頭才拉回來，不然會停在半張面板上
@@ -283,7 +336,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
         } else [...list.children].forEach((b, j) => b.setAttribute('aria-pressed', j === k));
         if (open) {
           const s = metrics[i].songs[k], play = () => { grid.classList.remove('swap'); clip.set(s); };
-          morph(q('.chart'), s.v, {on: i}); q('.screen').style.setProperty('--still', `url(posters/${s.clip}.jpg)`);
+          morph(q('.chart'), s.v, {on: i, score: false}); q('.screen').style.setProperty('--still', `url(posters/${s.clip}.jpg)`);
           // 過場播完才換影片，之前先看同一首的靜止圖。影片在過場中載入的話，Chrome 會讓整頁停住等它，最久超過一秒
           if (fly) wait = setTimeout(play, MS + 80); else play();
         }
@@ -293,7 +346,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
         else if (wide.matches) root.parentNode.scrollIntoView({behavior: 'instant'});
         else if (cards[i].classList.contains('on')) place(cards[i], 82);
       },
-      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); removeEventListener('resize', fill); },
+      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); watch.disconnect(); document.fonts.removeEventListener('loadingdone', again); },
     };
   },
 });

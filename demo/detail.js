@@ -16,7 +16,7 @@ const DEF = {
   讀星: ['slide', '譜面中有多少需要判讀滑星的段落。', '分數高：常常好幾條滑星同時在跑，要判斷先滑哪一條。'],
   刷鍵: ['sweep', '譜面中有多少刷鍵的段落。', '分數高：整首歌有很長的時間都在刷鍵。'],
 };
-// 大卡展開的標題：連名稱約 15 字，寫成一個問題，分數高低就是答案
+// 大卡展開的一句話簡介：寫成一個問題，分數高低就是答案
 const TITLE = {
   擊速: '最密的那一段，手要敲多快',
   爆發: '會不會突然來一段很密的',
@@ -24,21 +24,24 @@ const TITLE = {
   讀星: '多常同時出現好幾條滑星',
   刷鍵: '整首歌有多少時間都在刷',
 };
-// talk.js 有給標題和內文就用它的（先放的幹話，沒有標點），沒有就用原本的說明
-const TALK = window.TALK?.text || {};
-const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, title: TITLE[name], colon: '：', q: intro[name].q, story: intro[name].p, songs: songs[name], ...(TALK[name] && {...TALK[name], colon: ''})}));
+// talk.js 有給一句話和內文就用它的（先放的幹話，沒有標點），沒有就用原本的說明
+const TALK = window.TALK || {};
+const metrics = Object.entries(DEF).map(([name, [slug, def, high]]) => ({name, slug, def, high, title: TITLE[name], q: intro[name].q, story: intro[name].p, songs: songs[name], ...TALK[name]}));
 
 /* ---------- 五邊圖 ---------- */
 // 第 i 個角在半徑 r（0–100）的位置，擊速在正上方，順時針
 const corner = (i, r = 100) => { const a = (-90 + 72 * i) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)].map(n => +n.toFixed(1)); };
-// v 是五個分數；on 是要強調的指標；mini 是小圖，只標出強調的數字
-function radar(v, {on = -1, mini = false} = {}) {
+// v 是五個分數；on 是要強調的指標；mini 是小圖，只標出強調的數字；score 為 false 時只寫名稱，不寫分數
+function radar(v, {on = -1, mini = false, score = true} = {}) {
   const ring = k => metrics.map((_, i) => corner(i, 100 * k).join()).join(' ');
   // 角上的字貼著五邊形的角；兩行（名稱、分數）以角為中心
-  const label = mini
+  const label = !score
+    ? (m, i) => { const c = i === on, s = c ? 25 : 20, [x, y] = [[0, -124], [133, -40], [100, 101], [-100, 101], [-133, -40]][i]; return `<text class="${c ? 'on' : ''}" x="${x}" y="${y + s * .36}" font-size="${s}" text-anchor="middle">${m.name}</text>`; }
+    : mini
     ? (m, i) => { const c = i === on, [x, y] = [[0, c ? -146 : -114], [140, c ? -36 : -20], [76, 116], [-76, 116], [-140, c ? -36 : -20]][i]; return `<g text-anchor="middle"><text class="${c ? 'on' : ''}" x="${x}" y="${y}" font-size="30">${m.name}</text>${c ? `<text class="v on" x="${x}" y="${y + 34}" font-size="36">${v[i].toFixed(1)}</text>` : ''}</g>`; }
     : (m, i) => { const c = i === on ? 'on' : '', [x, y] = [[0, -118], [128, -22], [74, 118], [-74, 118], [-128, -22]][i]; return `<g text-anchor="middle"><text class="${c}" x="${x}" y="${y - 14}" font-size="17">${m.name}</text><text class="v ${c}" x="${x}" y="${y + 9}" font-size="${c ? 25 : 20}">${v[i].toFixed(1)}</text></g>`; };
-  return `<svg class="radar" viewBox="${mini ? '-178 -178 356 336' : '-160 -154 320 288'}" role="img" aria-label="${metrics.map((m, i) => m.name + ' ' + v[i]).join('、')}">
+  const say = score ? metrics.map((m, i) => m.name + ' ' + v[i]).join('、') : '由高到低：' + metrics.map((m, i) => [v[i], m.name]).sort((a, b) => b[0] - a[0]).map(x => x[1]).join('、');
+  return `<svg class="radar" viewBox="${!score ? '-165 -138 330 252' : mini ? '-178 -178 356 336' : '-160 -154 320 288'}" role="img" aria-label="${say}">
     <polygon points="${ring(1)}" fill="var(--face)" stroke="#8FA3BC" stroke-width="2" stroke-linejoin="round"/>
     ${metrics.map((_, i) => `<path d="M0 0L${corner(i).join(' ')}" stroke="#D2DEEC" stroke-width="1.5"/>`).join('')}
     <path class="shape" d="${shape(v)}" fill="var(--main-soft)" stroke="var(--main-line)" stroke-width="3.5" stroke-linejoin="round"/>
