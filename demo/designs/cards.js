@@ -288,6 +288,8 @@ DETAIL.add({
     list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go({k: +b.dataset.k}, {fade: false}); });
     const back = e => { if (e.key === 'Escape' && api.state.i >= 0 && (e.target === document.body || root.contains(e.target))) go({i: -1}); };
     document.addEventListener('keydown', back);
+    // 點選單的「五個指標」時瀏覽器自己會捲回開頭，收卡片就不要再定位一次：兩邊同時捲會停歪，標題剛好被選單蓋住一半
+    let homing = false; const link = e => { homing = !!e.target.closest?.('a[href="#metrics"]'); }; document.addEventListener('click', link, true);
     // 正在看大卡時轉方向、或把視窗拉過換排法的寬度：整頁的高度全變了，捲回同一張卡。
     // reading 是畫面正中間是不是這一區，晚一點才更新：轉方向會先重排再通知，馬上更新的話會記成轉完的樣子
     let reading = false, later; const spy = new IntersectionObserver(es => { clearTimeout(later); later = setTimeout(() => { reading = es.at(-1).isIntersecting; }, 400); }, {rootMargin: '-50% 0px'}); spy.observe(grid);
@@ -372,7 +374,8 @@ DETAIL.add({
         // 直式：展開的那張移到頁首下面；收起時留在原位，已經捲過頭的拉回頁首下面，五張卡才看得到
         // 橫條在上面的排法：打開就把整區推到頁首下面，選單和面板剛好一個畫面看完
         // 其他寬畫面：已經捲過頭、或面板的底會被切到才推，不然會停在半張面板上
-        if (was && !wide.matches) open ? place(cards[i], under(12)) : place(cards[last], Math.max(y, under(12)));
+        if (homing && !open) homing = false;
+        else if (was && !wide.matches) open ? place(cards[i], under(12)) : place(cards[last], Math.max(y, under(12)));
         else if (was && open && mid.matches) { if (last < 0 || top(grid) < under(0)) place(grid, under(0)); }
         else if (was && (top(grid) < under(20) || open && cut())) place(grid, under(20));
         if (inside) bars[open ? i : last].focus({preventScroll: true});
@@ -383,7 +386,7 @@ DETAIL.add({
         const open = grid.classList.contains('open'), rect = e => e.getBoundingClientRect(), box = rect(open && wide.matches && !mid.matches && panel.offsetWidth > 700 ? panel : grid); // 橫放的手機大卡太窄，放不下選單，就和整排一樣寬
         return {box, cards: !wide.matches ? cards.map(rect) : [open ? rect(panel) : box]};
       },
-      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); watch.disconnect(); spy.disconnect(); document.fonts.removeEventListener('loadingdone', again); },
+      unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); document.removeEventListener('click', link, true); sizes.forEach(m => m.removeEventListener('change', fit)); watch.disconnect(); spy.disconnect(); document.fonts.removeEventListener('loadingdone', again); },
     };
   },
 });
