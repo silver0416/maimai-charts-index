@@ -147,7 +147,7 @@ DETAIL.add({
 /* 視窗不夠寬：五個橫條在面板上面排成一列，往下捲時停在頁首下面。橫條的長寬比不變，排不下就左右滑 */
 @media ${MID}{
   .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:clamp(560px,100svh - 36px - var(--eave) - var(--b),var(--W)*.75);display:block}
-  .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:var(--eave);padding-block:10px 12px;background:#fff}
+  .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:var(--eave);padding-block:10px 12px;background:#fff;box-shadow:0 -2px #fff} /* 白底往上多墊 2px，藏在頁首下面：螢幕縮放 125%、150% 時，兩塊白底之間才不會透出一條藍線 */
   .d-cards .open .bar{flex:none;width:var(--bw);margin:0;position:relative;top:auto}
   .d-cards .panel button{scroll-margin-top:calc(var(--b) + 40px)} /* 用鍵盤移動時，焦點不會躲在選單底下 */
 }

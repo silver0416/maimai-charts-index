@@ -103,7 +103,7 @@ DETAIL.add({
   .d-swipe .disc{position:relative;right:auto;align-self:center;margin-top:auto}
   .d-swipe .story{position:static;padding:0}.d-swipe .story::before{content:none}
   .d-swipe .poster:has([open]) :is(.plot,.songs){display:none}
-  .d-swipe .dock{position:sticky;top:var(--eave);z-index:1;padding-block:10px;background:var(--white)} /* 停在頁首下面，捲到哪裡都知道是哪一張 */
+  .d-swipe .dock{position:sticky;top:var(--eave);z-index:1;padding-block:10px;background:var(--white);box-shadow:0 -2px var(--white)} /* 停在頁首下面，捲到哪裡都知道是哪一張。白底往上多墊 2px，螢幕縮放不是整數倍時，和上面那條白底之間才不會透出一條線 */
   .d-swipe::after{content:"";order:-2;flex:none;position:sticky;top:0;z-index:1;height:var(--eave);margin-bottom:calc(var(--eave)*-1);background:var(--white)} /* 選單列以上補一條底色，海報捲過去才不會從頁首兩邊再冒出來 */
   .d-swipe .arrow{width:44px;height:44px;min-height:0}
   .d-swipe .tabs button{height:44px}
