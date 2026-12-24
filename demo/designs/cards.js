@@ -381,10 +381,10 @@ DETAIL.add({
         if (inside) bars[open ? i : last].focus({preventScroll: true});
       },
       reveal,
-      // 頁首的選單和誰一樣寬、底下會依序經過哪些卡片。看畫面上的樣子，不看 state：過場時 state 會早一步換掉
+      // 頁首的選單和誰一樣寬、底下會依序經過哪些卡片、右邊是不是還有一欄。看畫面上的樣子，不看 state：過場時 state 會早一步換掉
       lane() {
-        const open = grid.classList.contains('open'), rect = e => e.getBoundingClientRect(), box = rect(open && wide.matches && !mid.matches && panel.offsetWidth > 700 ? panel : grid); // 橫放的手機大卡太窄，放不下選單，就和整排一樣寬
-        return {box, cards: !wide.matches ? cards.map(rect) : [open ? rect(panel) : box]};
+        const open = grid.classList.contains('open'), rect = e => e.getBoundingClientRect(), beside = open && wide.matches && !mid.matches && panel.offsetWidth > 700, box = rect(beside ? panel : grid); // 橫放的手機大卡太窄，放不下選單，就和整排一樣寬
+        return {box, beside, cards: !wide.matches ? cards.map(rect) : [open ? rect(panel) : box]};
       },
       unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); document.removeEventListener('click', link, true); sizes.forEach(m => m.removeEventListener('change', fit)); watch.disconnect(); spy.disconnect(); document.fonts.removeEventListener('loadingdone', again); },
     };

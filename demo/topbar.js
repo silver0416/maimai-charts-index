@@ -6,25 +6,25 @@
 const {calm} = DETAIL, page = document.documentElement, header = document.getElementById('bar'), $ = s => header.querySelector(s);
 const metrics = document.getElementById('metrics'), about = document.getElementById('about'), column = about.querySelector('.in');
 const slab = $('.slab'), ring = $('.ring'), nav = $('nav'), star = $('.star'), home = $('.home'), disc = $('.disc'), links = [$('.one'), $('.two')], names = links.map(a => a.querySelector('b'));
-const phone = matchMedia('(max-width:719.9px)'), tiny = matchMedia('(max-width:352px)'), mouse = matchMedia('(hover:hover)');
+const phone = matchMedia('(max-width:719.9px)'), mouse = matchMedia('(hover:hover)');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- 方塊 ---------- */
-// 盤面四列，一格 U 像素。每一格記著自己現在多大（0～1），輪到它就跳出來；下面的列快一點，看起來才像一片一片翻過去
-const ROWS = 4, COLS = 300, SEAM = 6; // SEAM：選單和卡片之間那條縫
-let ph, thin, U, R, A, high, air, wide = [0, 0]; // 手機的排法、最窄的手機、一格多大、星星的半徑、第一段從第幾欄開始、選單的高、離畫面上緣多遠、兩個名稱的寬
+// 盤面三列，名稱剛好在中間那一列。一格 U 像素，第 0 欄從 logo 旁邊開始。每一格記著自己現在多大（0～1），輪到它才長出來；下面的列快一點，看起來才像一片一片翻過去
+const ROWS = 3, COLS = 240, SEAM = 6; // SEAM：選單和卡片之間那條縫
+let ph, U, X, R, high, air, wide = [0, 0]; // 手機的排法、一格多大、第 0 欄的位置、星星的半徑、選單的高、離畫面上緣多遠、兩個名稱的寬
 function sheet(el) {
   const size = new Float32Array(ROWS * COLS); let d = '', drawn = false;
-  const box = (x, y, w, h) => `M${(x * U).toFixed(1)} ${(y * U).toFixed(1)}h${(w * U).toFixed(1)}v${(h * U).toFixed(1)}h${(-w * U).toFixed(1)}z`;
-  // on(欄, 列) 說哪些格子要有。回傳還有沒有格子正在變大或變小
+  const box = (x, y, w, h) => `M${(X + x * U).toFixed(1)} ${(y * U).toFixed(1)}h${(w * U).toFixed(1)}v${(h * U).toFixed(1)}h${(-w * U).toFixed(1)}z`;
+  // on(欄, 列) 說那一格要多大。回傳還有沒有格子正在變大或變小
   const paint = (on, dt, width) => {
-    const end = Math.min(COLS - 1, Math.ceil(width / U)); let path = '', busy = false;
-    for (let r = 0; r < ROWS; r++) for (let c = 0, from = -1; c <= end; c++) {
-      const n = r * COLS + c, to = c < end && c > A - 6 && on(c, r) ? 1 : 0; let v = size[n];
-      if (v !== to) { v = size[n] = drawn && !calm.matches ? clamp(v + (to > v ? 1 : -1) * dt * (8 + r)) : to; if (v !== to) busy = true; }
-      if (v === 1) { if (from < 0) from = c; continue; } // 長滿的格子，同一列接成一條
-      if (from >= 0) { path += box(from, r, c - from, 1); from = -1; }
-      if (v) path += box(c + (1 - v) / 2, r + (1 - v) / 2, v, v);
+    const end = Math.min(COLS - 3, Math.ceil((width - X) / U)); let path = '', busy = false;
+    for (let r = 0; r < ROWS; r++) for (let c = -2, from = null; c <= end; c++) {
+      const n = r * COLS + c + 2, to = c < end ? on(c, r) : 0; let v = size[n];
+      if (v !== to) { const by = dt * (8 + r); v = size[n] = !drawn || calm.matches ? to : v < to ? Math.min(to, v + by) : Math.max(to, v - by); if (Math.abs(v - to) > 1e-6) busy = true; }
+      if (v === 1) { from ??= c; continue; } // 長滿的格子，同一列接成一條
+      if (from !== null) { path += box(from, r, c - from, 1); from = null; }
+      if (v > .02) path += box(c + (1 - v) / 2, r + (1 - v) / 2, v, v);
     }
     drawn = true; if (path !== d) el.setAttribute('d', d = path);
     return busy;
@@ -32,14 +32,12 @@ function sheet(el) {
   paint.clear = () => { size.fill(0); drawn = false; };
   return paint;
 }
-const rest = sheet($('.rest')), read = sheet($('.read')), lit = sheet($('.lit')); // 還沒讀到的、讀過的、滑鼠指到的
-// 讀到的地方：45 度的階梯，外面零散跟著一兩塊，前進一格就換一種排法。數字是離階梯幾格，0 是沒有
-const LOOSE = [['0110', '0011', '0100', '0021'], ['0100', '0000', '0010', '0000']], HOLE = [['0000', '0000', '0010', '0000'], ['0000', '0000', '0000', '0000']];
-const front = x => { const e = Math.ceil(x / U + (ROWS - 1) / 2 - .5), n = (e % 4 + 4) % 4, loose = LOOSE[+ph][n], hole = HOLE[+ph][n];
-  return (c, r) => { const d = c + r - e; return d < 0 ? !(+hole[r] && -1 - d === +hole[r]) : +loose[r] > 0 && d === +loose[r]; }; };
-// 兩段的交界：固定不動的斜邊，最上面一列到第 e 格，往下每列退一格（手機窄，兩列退一格），外面跟著兩塊
-const slant = e => (c, r) => { const d = c + (ph ? r >> 1 : r) - e; return d < 0 || d === 1 && (r === 1 || r === 2) && !thin; };
-const seam = x => Math.floor(ph ? x / U - (thin ? 1 : 2) : (x - 32) / U); // 名稱從 x 開始時，交界在第幾欄
+const rest = sheet($('.rest')), read = sheet($('.read')), cut = sheet($('.cut')), lit = sheet($('.lit')); // 還沒讀到的、讀過的、交界上底色的小方塊、滑鼠指到的
+// 每個交界都是同一種畫法：45 度的階梯，每一階外面放一個小方塊。k 是離階梯幾格，回傳那一格的方塊多大
+const small = () => 1 - 8 / U; // 小方塊四邊各留 4px，邊緣才會剛好落在整數的像素上，不會糊
+const dot = (k, r) => k < 1 && !(ph && r === 1) ? small() : 0; // 手機上名稱緊貼著交界，中間那一列就不放
+const trail = k => k <= 0 ? 1 : k > 1.4 ? 0 : small() + .34 * (.5 - k); // 讀到的地方跟著捲動：方塊越遠越小，走近了就慢慢長大。k 是 .5 時和 dot 一樣大
+const edge = x => Math.floor((x - X - (ph ? 6 : 48)) / U); // 名稱從 x 開始時，它前面那個交界在第幾欄（看中間那一列）
 
 /* ---------- 位置 ---------- */
 const left = el => { let x = 0; for (; el && el !== nav; el = el.offsetParent) x += el.offsetLeft; return x; }; // 在選單裡的位置，不受放大和位移影響
@@ -63,8 +61,8 @@ function step(dt) {
   // 位置每一格都用量的：開合卡片、換設計、字體載入完、改視窗大小，都不用另外處理
   const m = metrics.getBoundingClientRect(), col = column.getBoundingClientRect(), lane = DETAIL.lane?.(), cards = lane?.cards, to = lane?.box.width ? lane.box : col;
   const s = air + high + SEAM - m.top; // 從「五個指標」停好的位置往下捲了多少
-  // 什麼時候算「專案介紹」：前一段的卡片整個捲到選單後面，畫面上只剩一種顏色的時候。#about 的最小高度保證捲得到那裡，後面的上限只是以防萬一
-  const foot = cards ? cards.at(-1).bottom : m.bottom, end = Math.max(2, s + page.scrollHeight - innerHeight - scrollY), line = clamp(s + foot - high - SEAM, 1, Math.max(1, end - 40));
+  // 什麼時候算「專案介紹」：前一段的卡片整個捲到選單後面，畫面上只剩一種顏色的時候（右邊還有一欄卡片露在外面時，等它也捲走）。#about 的最小高度保證捲得到那裡，後面的上限只是以防萬一
+  const foot = cards ? cards.at(-1).bottom : m.bottom, end = Math.max(2, s + page.scrollHeight - innerHeight - scrollY), line = clamp(s + foot - (lane?.beside ? 0 : high + SEAM), 1, Math.max(1, end - 40));
   seg = s > line ? 1 : s < line - 16 ? 0 : seg; // 往回捲超過 16px 才換回第一段，停在交界上時才不會換來換去
   // 換過一次之後，至少隔半秒才再換：在交界附近快速來回捲時，整條選單才不會一直閃（一秒閃超過 3 次，對光敏感的人有危險）
   if (shown < 0 || seg !== shown && (calm.matches || last - since > 500)) {
@@ -85,29 +83,33 @@ function step(dt) {
   slab.style.left = x0.toFixed(2) + 'px';
   if (dirty) { L = names.map(left); stop = left(disc); dirty = false; }
 
-  // 星星：電腦上從名稱右邊出發，後面拖著階梯；手機上走在名稱下面，整格都能走。full：捲到底，顏色流到最右邊，整條填滿就是讀完
+  // 星星從名稱右邊出發，走到下一個名稱（或 Discord）前面，後面跟著階梯。full：捲到底，顏色流到最右邊，整條填滿就是讀完
   const f = i && p > .99 ? 1 : 0; full = near(full, f, f ? 7 : 26, dt);
-  const back = ph ? 22 : 2 * U + R + 2, from = ph ? ((i ? seam(L[1]) : A) + (thin ? 0 : 1)) * U + R + 2 : L[i] + wide[i] + 12 + 3 * U + back;
-  const goal = (i ? stop - (ph ? 2 : 6) : (seam(L[1]) - (ph ? 1 : 3)) * U - (ph ? 1 : -4)) - R;
+  const back = ph ? R : 1.7 * U + R, from = L[i] + wide[i] + (ph ? 4 : 12) + back, goal = (i ? stop - (ph ? 0 : 4) : ph ? L[1] - 4 : X + (edge(L[1]) - 1) * U - 2) - R;
   const x1 = glide(1, L[1], dt, s), x = glide(0, lerp(from, Math.max(from, goal), p), dt, s); at = s;
   links[1].style.translate = (x1 - L[1]).toFixed(1) + 'px';
 
   // 顏色：換段時，舊的跟著名稱滑動的方向收走，收乾淨才換底色，新的再從名稱（或 logo）旁邊掃出來。鮮豔的藍和粉同時出現，看久了眼睛會不舒服
-  const B = seam(x1), cap = W / U + 8, mine = slant(A), mid = i || !glow ? slant(B) : (c, r) => c + (ph ? r >> 1 : r) < B, done = front(lerp(x - back, W + 4 * U, i ? full : 0));
-  const recolor = () => { tone = i; nav.classList.toggle('pink', !!i); };
+  const B = edge(x1), cap = W / U + 8, recolor = () => { tone = i; nav.classList.toggle('pink', !!i); };
   if (tone < 0 || calm.matches) { if (tone !== i) recolor(); flood = cap; gone = 0; }
   else if (tone !== i) { gone = Math.min(1, gone + dt / .12); if (gone === 1 && !left_) { recolor(); flood = gone = 0; } }
   else { flood = gone ? cap : Math.min(flood + dt * W / U / .26, cap); gone = 0; }
-  const far = tone ? lerp(B, W / U + 4, gone) : Math.min(A + flood, lerp(B + 4, A, gone)), here = tone ? (c, r) => !mid(c, r) && c + r < B + flood && c + r >= far : (c, r) => !mine(c, r) && mid(c, r) && c + r < far;
-  left_ = rest(here, dt, W); left_ = read((c, r) => here(c, r) && done(c, r), dt, W) || left_;
-  let busy = left_ || tone !== i || flood < cap;
+  // 有顏色的那一段：左邊從 a 開始，右邊到 B 為止（第二段一路到底）。k 是中間那一列的欄數，往上一列多一格，往下一列少一格
+  const a = tone ? lerp(B, cap, gone) : 0, far = tone ? Infinity : gone ? lerp(B + 1, 0, gone) : Infinity;
+  // 讀到第幾欄。補上一點零頭，停在每一段的開頭時剛好是「幾格半」，看起來就和其他交界一模一樣
+  const start = (from - back - X) / U, front = lerp((x - back - X) / U + Math.ceil(start - .5) + .5 - start, (W - X) / U + 4, i ? full : 0);
+  const here = (c, r) => { const k = c + r - 1; return k < a ? 0 : Math.min(trail(k + 1 - a - flood), trail(k + 1 - far), tone || k < B ? 1 : glow ? 0 : dot(k - B, r)); };
+  left_ = rest(here, dt, W); left_ = read((c, r) => ph && r === 1 && c + r > front ? 0 : Math.min(here(c, r), trail(c + r - front)), dt, W) || left_; // 手機的中間那一列是星星的位置，方塊會被擋掉一半，也不放
+  let busy = left_ || tone !== i || flood < cap, lead = -1;
   // 滑鼠指到另一段：那一塊一格一格翻成白色
   if (!ph) {
     const on = hot >= 0 && hot !== i && (mouse.matches && links[hot].matches(':hover') || links[hot].matches(':focus-visible'));
-    if (on) { const l = L[hot] + (hot ? x1 - L[1] : 0); aim = [Math.round((l - 9) / U + 1.5), Math.round((l + wide[hot] * .75 + 9) / U + 1.5)]; }
-    glow = calm.matches ? +on : clamp(glow + (on ? 5 : -9) * dt); const lead = aim[0] + (aim[1] - aim[0] + .5) * glow;
-    busy = lit((c, r) => c + r >= aim[0] && c + r < Math.min(aim[1], lead), dt, W) || glow !== +on || busy;
+    if (on) { const l = L[hot] + (hot ? x1 - L[1] : 0) - X; aim = [Math.floor((l - 8) / U), Math.ceil((l + wide[hot] * .75 + 8) / U)]; }
+    glow = calm.matches ? +on : clamp(glow + (on ? 5 : -9) * dt); lead = Math.min(aim[1], aim[0] + (aim[1] - aim[0] + .5) * glow);
+    busy = lit((c, r) => { const k = c + r - 1; return k >= aim[0] && k < lead ? 1 : 0; }, dt, W) || glow !== +on || busy;
   }
+  // 每一塊左邊的階梯裡面，放底色的小方塊
+  busy = cut((c, r) => { const k = c + r - 1; return k >= a && k < a + 1 ? Math.min(dot(0, r), here(c, r)) : k === aim[0] && k < lead ? dot(0, r) : 0; }, dt, W) || busy;
   // 換段時星星先縮掉，等名稱滑過去、顏色也換好了，再用新的顏色彈出來
   const show = Math.abs(lag[1]) > (ph ? 40 : 120) || tone !== i ? 0 : 1;
   if (calm.matches) pop = 1;
@@ -135,9 +137,9 @@ const tick = t => { const dt = clamp((t - last) / 1000, .001, .034); last = t; r
 const go = () => { if (run) return; if (!last || performance.now() - last > 60) last = performance.now() - 16; run = requestAnimationFrame(tick); };
 function fit() {
   if (!header.offsetHeight) return;
-  if (ph !== phone.matches || thin !== tiny.matches) { ph = phone.matches; thin = tiny.matches; for (const s of [rest, read, lit]) s.clear(); tone = shown = -1; was = []; lag.fill(0); speed.fill(0); } // 換了排法：直接畫成新的樣子
+  if (ph !== phone.matches) { ph = phone.matches; for (const s of [rest, read, cut, lit]) s.clear(); tone = shown = -1; was = []; lag.fill(0); speed.fill(0); } // 換了排法：直接畫成新的樣子
   high = nav.offsetHeight; U = high / ROWS; air = header.offsetHeight - high - SEAM; R = parseFloat(getComputedStyle(star).width) * .565; wide = names.map(b => b.offsetWidth);
-  A = Math.round((home.offsetWidth + (ph ? 11 : 30)) / U); dirty = true; go();
+  X = Math.round(home.offsetWidth + (ph ? 12 : 18)); dirty = true; go();
 }
 const size = new ResizeObserver(fit); [header, document.body, ...names].forEach(e => size.observe(e));
 addEventListener('scroll', go, {passive: true}); addEventListener('resize', go); calm.addEventListener('change', go);
