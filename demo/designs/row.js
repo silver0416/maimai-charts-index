@@ -33,7 +33,7 @@ DETAIL.add({
   .d-row .panel{grid-template-columns:minmax(0,1fr);margin-top:30px}
 }
 /* 手機橫放：影片和五邊圖整張都要在頁首以下的一個畫面裡看得完 */
-@media(max-height:480px){.d-row .screen,.d-row .plot{max-width:calc(100svh - 90px)}}`,
+@media(max-height:480px){.d-row .screen,.d-row .plot{max-width:calc(100svh - var(--eave) - 20px)}}`,
   mount(root, {metrics, art, html, tail, morph, player, go}) {
     root.innerHTML = `<div class="in"><h2 class="pill">五個指標</h2>
       <div class="keys" role="tablist" aria-label="五個指標">${metrics.map((m, i) => `<button class="note-host" type="button" role="tab" id="tab-${m.slug}" aria-controls="panel"><i>${art(i, 'square')}</i><span>${m.name}</span></button>`).join('')}</div>

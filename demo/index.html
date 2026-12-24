@@ -21,6 +21,7 @@
   --sub:var(--pink); --sub-ink:#B4235A; --tint:#FFE9F0; --tint-2:#FFD8E5; --face:#FEF5F8;
   --dusk:#B6DEFC,#E7C7E3;
   --r:16px; --gap:16px;
+  --roof:78px; --eave:62px; /* 頁首佔掉的高度：剛點進一段時、往下捲之後（貼齊畫面最上緣，含和卡片之間的縫） */
   /* 名稱與按鈕、要讀的句子、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
   --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --read:"Huninn",var(--font); --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
 }
@@ -31,7 +32,7 @@
   --dusk:#E7C7E3,#B6DEFC;
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:70px;@media(prefers-reduced-motion:no-preference){scroll-behavior:smooth}}
+html{scroll-padding-top:var(--roof);@media(prefers-reduced-motion:no-preference){scroll-behavior:smooth}}
 body{margin:0;background:var(--white);color:var(--ink);font:var(--w) 17px/1.75 var(--font);font-synthesis:none}
 h1,h2,h3,p,dl,dd,figure{margin:0}
 h1,h2,h3{font-family:var(--head);font-weight:var(--bold);line-height:1.25;text-wrap:balance}
@@ -51,21 +52,48 @@ img,svg,video{display:block;max-width:100%}
 .btn.alt:hover{background:var(--tint-2)}
 .btn.sm{min-height:44px;padding:0 20px;font-size:16px}
 
-/* 頁首：離開首頁畫面後才出現 */
-header{position:fixed;inset:0 0 auto;z-index:10;background:var(--white);border-bottom:2px solid var(--ink);@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
-header[inert]{transform:translateY(-110%)}
-header .in{display:flex;align-items:center;gap:28px;min-height:68px}
-header img{width:104px;height:auto}
-header nav{display:flex;gap:24px;margin-left:auto;font-size:16px}
-header nav a{text-decoration:none;padding:10px 0}
-header nav a:hover{text-decoration:underline;text-underline-offset:6px}
-header .btn{flex:none}
+/* 頁首：離開首頁畫面後才出現。一張和底下內容一樣寬的長卡，本身就是閱讀進度，讀到哪裡方塊就填到哪裡；怎麼動在 topbar.js。
+   整條一次只用一種顏色：--c0 是底、--c1 是還沒讀到的、--c2 是讀過的和星星。「五個指標」用主色，「專案介紹」（.pink）固定是粉色 */
+header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:124px;--logo:92px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
+:root[data-main=pink] header,header .pink{--c0:#FBDCE7;--c1:#F9B8D1;--c2:var(--pink)}
+header[inert]{transform:translateY(-120px)}
+header .slab{position:absolute;left:20px;right:20px;top:calc(var(--roof) - var(--tall) - 6px);container:bar/inline-size}
+header nav{position:relative;display:flex;height:var(--tall);pointer-events:auto}
+/* 和底下的卡片之間那條縫，用的是頁面的底色。下緣反過來挖成圓角，底下的卡片看起來就是從這裡開始的另一張卡；.round 是整圈 */
+header .ring{position:absolute;inset:auto -16px -22px;height:81px;border:solid var(--next);border-width:65px 16px 0;border-radius:32px 32px 0 0/81px 81px 0 0;clip-path:inset(0 15px);visibility:hidden}
+header .ring.round{height:auto;border:0;border-radius:22px;clip-path:none;background:var(--next);visibility:visible}
+header .fill{position:absolute;inset:0;border-radius:var(--rt,16px) var(--rt,16px) 16px 16px;overflow:hidden;background:var(--c0);transition:background .12s}
+header .fill svg{width:100%;height:100%;overflow:visible}
+header .rest{fill:var(--c1)}header .read{fill:var(--c2)}header .lit{fill:#fff}
+header .star{position:absolute;left:0;top:50%;width:56px;height:56px;margin:-28px;overflow:visible}
+header .star path{fill:#fff;stroke:#fff;stroke-width:26.4;stroke-linejoin:round}
+header .star path+path{fill:none;stroke:var(--c2);stroke-width:13.3}
+header a{position:relative;flex:none;display:flex;align-items:center;font:var(--bold) 16px/1 var(--head);text-decoration:none;white-space:nowrap}
+header .home{width:var(--home);padding-left:14px;border-radius:var(--rt,16px) 0 0 16px;outline-offset:-3px}
+header .home img{width:var(--logo);height:auto;transition:scale .15s}
+/* 兩個段落：正在讀的靠左、放大，另一個退到旁邊。連結的範圍往左多留一段，讓星星和方塊走 */
+header .go{padding:0 6px 0 50px}
+header .one{margin-right:auto}
+header .two{margin-right:-16px;padding-left:88px}
+header .late .one{margin-right:calc(-16px - var(--big))}
+header .late .two{margin-right:auto}
+header a span{display:grid;align-items:center;height:36px;padding:0 var(--pad);transition:scale .15s}
+header b{font-weight:inherit;font-size:var(--big);scale:.75;transform-origin:0 50%;transition:scale .3s var(--spring)}
+header [aria-current] b{scale:1}
+header .disc{padding:0 10px 0 4px}
+header .disc span{padding:0 14px;border:2px solid var(--ink);border-radius:99px;background:var(--ink);color:#fff;transition:scale .15s,background .15s,color .15s}
+header .mark{display:none}
+header a:active span{scale:.94}header .home:active img{scale:.95}
+@media(hover:hover){header .home:hover img{scale:1.06}header .disc:hover :is(span,.mark){background:#fff;color:var(--ink)}}
+header :is(.go,.disc):focus-visible{outline:0}
+header .go:focus-visible b{outline:3px solid var(--focus);outline-offset:5px;border-radius:6px}
+header .disc:focus-visible :is(span,.mark){outline:3px solid var(--focus);outline-offset:2px}
 
 /* 首頁：漸層取自原站右下角那塊，鋪滿這一屏，底部慢慢融進詳細頁的底色（--next 由目前的設計決定）。--note 是 note 的濃淡，1 是不淡化
    --more 是第一屏下面再多留的一段：詳細頁不是白底時，變色都發生在這一段，首頁第一眼不會被染深 */
 .hero{--note:.55;--fit:min(88svh,94vw);--more:0px;--screen:max(100svh,600px);position:relative;height:calc(var(--screen) + var(--more));overflow-x:clip;display:grid;grid-template-rows:var(--screen);place-items:center;background:linear-gradient(115deg,var(--dusk))}
 .deco{position:absolute;inset:0;pointer-events:none}
-.deco::after{content:"";position:absolute;inset:auto 0 0;height:var(--fade,44%);background:linear-gradient(transparent,color-mix(in srgb,var(--next) 5%,transparent) 14%,color-mix(in srgb,var(--next) 22%,transparent) 32%,color-mix(in srgb,var(--next) 52%,transparent) 52%,color-mix(in srgb,var(--next) 82%,transparent) 74%,color-mix(in srgb,var(--next) 96%,transparent) 90%,var(--next))}
+.deco::after{content:"";position:absolute;inset:auto 0 -1px;height:var(--fade,44%);background:linear-gradient(transparent,color-mix(in srgb,var(--next) 5%,transparent) 14%,color-mix(in srgb,var(--next) 22%,transparent) 32%,color-mix(in srgb,var(--next) 52%,transparent) 52%,color-mix(in srgb,var(--next) 82%,transparent) 74%,color-mix(in srgb,var(--next) 96%,transparent) 90%,var(--next))}
 #ambient{position:absolute;inset:0;width:100%;height:var(--screen);opacity:var(--note)}
 .core{position:relative;display:grid;justify-items:center;text-align:center;padding:0 20px}
 .core img{width:clamp(210px,calc(var(--fit) * .5),520px);height:auto}
@@ -79,6 +107,10 @@ header .btn{flex:none}
 /* 吉祥物超出首頁的部分不裁掉，捲下去時才不會在融進底色的地方出現一條切邊 */
 .bot{--b:clamp(130px,25vmin,300px);position:absolute;right:calc(var(--b) * -.2);bottom:calc(var(--more) - var(--b) * .26);width:var(--b);pointer-events:none}
 .tools{position:absolute;left:20px;bottom:calc(var(--more) + 20px);display:flex}
+/* 頁首的選單出來時，角落的東西先讓開，才不會有半截從選單後面露出來 */
+@media(prefers-reduced-motion:no-preference){.bot{transition:translate .35s cubic-bezier(.6,0,.7,.4),visibility .35s}.tools{transition:opacity .2s}}
+header:not([inert])~main .bot{translate:100% 0;visibility:hidden}
+header:not([inert])~main .tools:not(:focus-within){opacity:0;pointer-events:none} /* 只是看不到，鍵盤還是走得到，焦點進去就會再出現 */
 .still{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:5px}
 .still:hover{background:var(--white)}
 .now{position:absolute;left:36px;top:28px;max-width:calc(100% - 72px);opacity:0;transition:opacity .4s;pointer-events:none;line-height:1.5;font-family:var(--font);font-size:15px}
@@ -91,7 +123,7 @@ header .btn{flex:none}
 .page :is(a,button,summary){scroll-margin:24px} /* 用鍵盤倒退時，焦點框不要被固定頁首壓到 */
 #metrics{padding:0;background:var(--next)}
 .pill{width:fit-content;margin:0 auto clamp(30px,3.4vw,44px);padding:10px 34px;background:var(--ink);color:#fff;border-radius:99px;font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
-#about{background:var(--tint)}
+#about{padding-top:calc(clamp(32px,4vw,52px) + max(0px,var(--eave) - 18px));scroll-margin-top:calc(var(--roof)*-1);min-height:calc(100svh - 220px);align-content:center;background:var(--tint)} /* 點選單過來時，淺藍底一路鋪到畫面最上緣，選單後面不會露出一截白。最小高度是給很高的螢幕用的（直立的、4K）：加上頁尾一定比畫面高，這一段才捲得到最上面，粉色選單也不會壓在藍色卡片上 */
 
 /* 雷達圖 */
 .radar text{font-family:var(--head);font-weight:var(--bold);fill:var(--ink)}
@@ -152,6 +184,8 @@ details p{margin:10px 0 0;max-width:44em}
 /* 過場：切換指標或示範曲時約 0.3 秒。會移動的部分由各設計自己命名 view-transition-name */
 ::view-transition{pointer-events:none}
 header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 過場時會移動的卡片不能蓋過頁首和切換列 */
+::view-transition-group(shell-bar),::view-transition-group(shell-demo){z-index:9}
+::view-transition-old(shell-bar){display:none}::view-transition-new(shell-bar){animation:none} /* 選單在過場裡一直是活的，寬度由 topbar.js 自己動 */
 ::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(*),::view-transition-new(*){animation-duration:.2s}
 /* 粉藍對調：整頁當一張圖，新的顏色從按鈕像水波一樣蓋過來（圓的大小由 detail.js 控制），各設計自己的過場不參加 */
@@ -193,14 +227,39 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   .demo #demoTone{padding:0 9px 0 7px}.demo #demoTone .dots~span{position:absolute;clip-path:inset(50%)} /* 只留兩顆圓點，字藏起來但報讀軟體唸得到 */
   body{font-size:16px}
   .in{width:calc(100% - 32px)}
-  header nav{display:none}
-  header .btn{margin-left:auto}
   .core p{font-size:16px}
   .how dl div{grid-template-columns:minmax(0,1fr)}
   .now{left:20px;top:18px;max-width:calc(100% - 40px)}
   .songs button{grid-template-columns:minmax(54px,auto) minmax(0,1fr);gap:0 12px;padding:8px}.songs i{grid-row:1/3}
   .links .btn{flex:1 1 auto;white-space:normal;text-align:center}
 }
+/* 頁首變窄：先把字和星星縮小，再把 Discord 換成圖示。看的是選單自己多寬，因為大卡打開時它會跟著變窄 */
+@media(min-width:720px){@container bar (max-width:880px){header nav{--big:20px;--pad:12px;--home:106px;--logo:80px}header .star{width:48px;height:48px;margin:-24px}}}
+@container bar (max-width:780px){
+  header .disc span{position:absolute;clip-path:inset(50%)}
+  header .mark{display:block;width:36px;height:36px;padding:4px;border:2px solid var(--ink);border-radius:50%;background:var(--ink);color:#fff;transition:scale .15s}
+  header .disc:active .mark{scale:.94;background:#fff;color:var(--ink)}
+}
+/* 手機：正在讀的名稱往上讓一點，星星走在它下面 */
+@media(max-width:719.9px){
+  :root{--roof:70px;--eave:58px}
+  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px}
+  header .home{padding-left:10px}
+  header .star{top:38px;width:24px;height:24px;margin:-12px}
+  header .go{padding:0 4px 0 34px}
+  header .two{margin-right:-7px;padding-left:38px}
+  header .late .one{margin-right:-10px}
+  header .go span{transition:scale .15s,translate .3s var(--spring)}
+  header .go[aria-current] span{translate:0 -9px}
+  header .go b{scale:.875}header .go[aria-current] b{scale:1}
+  header .disc{margin-left:-4px;padding:0 7px 0 3px}
+  header .mark{width:34px;height:34px}
+}
+@media(max-width:375px){header{--home:66px;--logo:52px}header .home{padding-left:8px}}
+@media(max-width:352px){header .one{padding-left:14px}header .two{padding-left:24px}header .late .one{margin-right:-8px}}
+@media(prefers-reduced-motion:reduce){header *{transition:none!important}}
+/* 系統開了高對比：底色會被拿掉，改用框和底線 */
+@media(forced-colors:active){header .fill svg,header .star{display:none}header nav{border:2px solid ButtonBorder;border-radius:var(--r);background:Canvas}header .home img{forced-color-adjust:none;background:#fff}header [aria-current] b{text-decoration:underline;text-underline-offset:.3em}}
 /* 小手機：對照圖的字不要縮到看不清楚，下載按鈕放得下一整行 */
 @media(max-width:374px){.demo button:not(#demoTone){width:38px}.duel text{font-size:34px}.mmd,.mmd:hover{padding-inline:14px;font-size:19px}}
 @media(max-width:340px){#demoPrev,#demoNext{display:none}} /* 最窄的手機：名稱要放得下，換設計用選單就好 */
@@ -208,11 +267,14 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 </style>
 </head>
 <body>
-<header id="bar" inert><div class="in">
-  <a href="#top" aria-label="maidx 首頁"><img src="../img/logo.svg" alt="maidx" width="560" height="277"></a>
-  <nav aria-label="頁面段落"><a href="#metrics">五個指標</a><a href="#about">專案介紹</a></nav>
-  <a class="btn sm" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener">加入 Discord</a>
-</div></header>
+<header id="bar" inert><div class="slab"><span class="ring"></span><nav aria-label="主要選單">
+  <span class="fill" aria-hidden="true"><svg><path class="rest"/><path class="read"/><path class="lit"/></svg></span>
+  <svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/></svg>
+  <a class="home" href="#top" aria-label="maidx 首頁"><img src="../img/logo.svg" alt="" width="560" height="277"></a>
+  <a class="go one" href="#metrics"><span><b>五個指標</b></span></a>
+  <a class="go two" href="#about"><span><b>專案介紹</b></span></a>
+  <a class="disc" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" fill="currentColor"/></svg><span>加入 Discord</span></a>
+</nav></div></header>
 
 <main id="top">
   <section class="hero" id="hero">
@@ -272,6 +334,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 <script src="designs/pocket.js"></script>
 <script src="notes.js"></script>
 <script src="debug.js"></script>
+<script src="topbar.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), {metrics, radar, esc, tail, calm} = DETAIL;
@@ -308,7 +371,7 @@ const setStill = v => { still = v; motion.setEnabled(!v); $('hero').classList.to
 setStill(false); // 首頁動畫一律預設開著，不看系統的「減少動態」；不想看的人按左下角暫停
 $('still').addEventListener('click', () => setStill(!still));
 window.maidxDebug?.({motion, play: () => setStill(false)}); // 調整圓圈位置和大小的面板，只給 demo 用
-new IntersectionObserver(es => { onHero = es.at(-1).intersectionRatio > .35; $('bar').inert = $('demo').inert = onHero; }, {threshold: [0, .35, .6]}).observe($('hero'));
+new IntersectionObserver(es => { onHero = es.at(-1).isIntersecting; $('bar').inert = $('demo').inert = onHero; }, {rootMargin: '-35% 0px 0px'}).observe($('hero')); // 首頁的下緣還在畫面 35% 高的地方以下，就算還在首頁
 
 // MaiMotionDemo 按鈕：黑色區塊的吉祥物蹲下、跳起、鑽進地板，再從按鈕裡冒出來、把問號撞歪。時間和曲線照原站；
 // 吉祥物露出不到六成時看不到它跳，就不等它，直接冒出來
@@ -323,7 +386,7 @@ new IntersectionObserver(es => { onHero = es.at(-1).intersectionRatio > .35; $('
     peek.style.left = w.left - b.left - btn.clientLeft + w.width / 2 - 42 + 'px';
     if (calm.matches) { peek.style.transform = 'translateY(24%)'; return; }
     let delay = 0;
-    if (Math.min(p.bottom, innerHeight) - Math.max(p.top, 68) > p.height * .6) {
+    if (Math.min(p.bottom, innerHeight) - Math.max(p.top, 56) > p.height * .6) {
       const floor = pal.closest('section').getBoundingClientRect().bottom - p.bottom;
       pal.animate([{transform: 'none', easing: 'cubic-bezier(.6,0,1,.7)'}, {transform: `translateY(${floor}px) scale(1.1,.84)`, offset: .22, easing: 'cubic-bezier(0,.55,.45,1)'}, {transform: `translateY(${-48 / 76 * p.height}px)`, offset: .48, easing: 'cubic-bezier(.55,0,1,.6)'}, {transform: `translateY(${floor}px) scale(1.06,.9)`, offset: .68, easing: 'cubic-bezier(.6,0,1,.8)'}, {transform: `translateY(${floor + p.height}px)`}], {duration: 780, fill: 'forwards'});
       delay = 620;

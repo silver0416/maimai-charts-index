@@ -114,7 +114,7 @@ function go(next, {to = 'push', fade = true} = {}) {
   const was = state; state = {...state, ...next};
   if ('i' in next && next.i !== was.i && !('k' in next)) state.k = 0;
   if (to && state.i !== was.i) try { history[to + 'State'](null, '', url()); } catch {} // Safari 短時間內改太多次網址會丟錯，少記一次沒關係
-  const draw = () => view?.show(state, was); // 手機預覽是內嵌的，可能在畫面建好前就被叫到，先記住就好
+  const draw = () => { view?.show(state, was); api.onchange?.(); }; // 手機預覽是內嵌的，可能在畫面建好前就被叫到，先記住就好
   if (fade) view?.before?.(state, was);
   return fade ? smooth(draw) : Promise.resolve(draw());
 }
@@ -135,7 +135,8 @@ addEventListener('click', async e => {
   const t = moving; t.skipTransition(); await t.finished.catch(() => {});
   document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a, summary, [role=tab]')?.click();
 });
-const api = {metrics, radar, corner, shape, morph, art, player, html, esc, tail, calm, go, get state() { return state; }};
+const api = {metrics, radar, corner, shape, morph, art, player, html, esc, tail, calm, go, get state() { return state; },
+  lane: () => view?.lane?.()}; // 給頁首的選單（topbar.js）：這個設計要它和誰一樣寬、底下會經過哪些卡片。onchange 是畫面換過之後要通知誰
 function use(id) {
   const next = designs.find(d => d.id === id) || designs[0]; if (next === cur) return;
   view?.unmount?.(); cur = next;
@@ -145,7 +146,7 @@ function use(id) {
   view = cur.mount(root.firstChild, api); view.show(state, null);
   // note 的圖第一次捲到時動一輪，讓人知道它會動；文字和按鈕不動
   for (const h of root.querySelectorAll('.note-host')) once(h, () => art.play(h));
-  $('demoPick').value = cur.id;
+  $('demoPick').value = cur.id; api.onchange?.();
 }
 const slugAt = () => metrics.findIndex(m => '#' + m.slug === location.hash);
 function start() {

@@ -3,12 +3,13 @@ DETAIL.add({
   id: 'scroll', name: '往下捲', bg: '#fff',
   css: `
 /* --foot 是舞台底部讓給 demo 切換列的空間，拿掉切換列之後改成 28px */
-.d-scroll{--bar:70px;--foot:84px;--d:clamp(44px,min(5.6svh,5.6vw),76px);position:relative;display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr)}
+.d-scroll{--bar:var(--eave);--foot:84px;--d:clamp(44px,min(5.6svh,5.6vw),76px);position:relative;display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr)}
 .d-scroll [hidden]{display:none}
 /* 首頁融到白色之後，由白慢慢變成舞台的粉紅，分隔線也一起浮現。這一段放在 #metrics 外面，連結和網址才會對齊舞台頂端；墊在最底層，不蓋到首頁的吉祥物 */
-#metrics{margin-top:20svh}
-.d-scroll::before{content:"";position:absolute;z-index:-1;left:0;bottom:100%;width:54%;height:20svh;background:linear-gradient(#fff,var(--ink)) 100% 0/2px 100% no-repeat,linear-gradient(#fff,color-mix(in srgb,var(--main) 5%,#fff) 14%,color-mix(in srgb,var(--main) 22%,#fff) 32%,color-mix(in srgb,var(--main) 52%,#fff) 52%,color-mix(in srgb,var(--main) 82%,#fff) 74%,color-mix(in srgb,var(--main) 96%,#fff) 90%,var(--main))}
+#metrics{margin-top:calc(20svh + var(--eave))}
+.d-scroll::before{content:"";position:absolute;z-index:-1;left:0;bottom:calc(100% + var(--bar) - 1px);width:54%;height:20svh;background:linear-gradient(#fff,var(--ink)) 100% 0/2px 100% no-repeat,linear-gradient(#fff,color-mix(in srgb,var(--main) 5%,#fff) 14%,color-mix(in srgb,var(--main) 22%,#fff) 32%,color-mix(in srgb,var(--main) 52%,#fff) 52%,color-mix(in srgb,var(--main) 82%,#fff) 74%,color-mix(in srgb,var(--main) 96%,#fff) 90%,var(--main))}
 .d-scroll .side{position:sticky;top:var(--bar);z-index:1;height:calc(100svh - var(--bar));background:var(--main);border-right:2px solid var(--ink)}
+.d-scroll .side::before{content:"";position:absolute;inset:auto -2px calc(100% - 1px) 0;height:calc(var(--bar) + 1px);border-right:inherit;background:inherit} /* 舞台的底色一路鋪到畫面最上緣，選單放在上面，文字也不會從舞台上方再冒出來 */
 .d-scroll .side :focus-visible{outline-color:var(--ink)}
 .d-scroll .stage{height:100%;padding:28px calc(var(--d) / 2 + 26px) var(--foot) clamp(28px,2.6vw,64px);container:scroll-stage/size}
 /* 影片和五邊圖斜著放，圓和五邊形的空角互相讓位，兩個都比左右並排大。--u 是舞台的單位，整個舞台跟著它縮放 */
@@ -93,11 +94,12 @@ DETAIL.add({
   .d-scroll{--h:min(45svh,48.7vw + 136px);--d:min(6vw + 17px,76px);--pad:clamp(16px,4vw,48px);display:block}
   .d-scroll::before{width:100%;background-size:0,auto}
   .d-scroll .side{height:var(--h);border-right:0;border-bottom:2px solid var(--ink)}
+  .d-scroll .side::before{right:0}
   .d-scroll .stage{height:calc(100% - max(44px,var(--d)) - 10px);padding:8px var(--pad) 2px}
   .d-scroll .rail{left:var(--pad);right:var(--pad);top:auto;bottom:6px;flex-direction:row;justify-content:space-between;gap:0}
   .d-scroll .rail a{gap:6px;min-height:44px}
   .d-scroll .col{padding-inline:var(--pad)}
-  .d-scroll article{--t:min(100cqi / 53,.85svh,14px);min-height:0;scroll-margin-top:var(--h);padding-block:32px 56px}
+  .d-scroll article{--t:min(100cqi / 53,.85svh,14px);min-height:0;scroll-margin-top:calc(var(--h) - var(--roof) + var(--bar));padding-block:32px 56px}
   .d-scroll .songs button{scroll-margin-top:calc(var(--h) + 20px)}
 }
 @media(prefers-reduced-motion:no-preference){

@@ -107,7 +107,7 @@ DETAIL.add({
 @media(max-height:560px) and (min-aspect-ratio:11/10){
   .d-versus{--d:min(25vw,51svh);--u:330px;--num-size:54px;padding-top:6px}
   .d-versus .ask{margin-bottom:6px}.d-versus .pill{padding:2px 16px}.d-versus h3{font-size:22px}
-  .d-versus .hold{position:sticky;top:70px;height:auto;gap:14px;padding:16px 4px 6px}
+  .d-versus .hold{position:sticky;top:var(--eave);height:auto;gap:14px;padding:16px 4px 6px}
   .d-versus .b .hold{padding:6px 4px 16px}
   .d-versus .song{min-height:0}
   .d-versus .mid{position:relative;padding-top:78px}

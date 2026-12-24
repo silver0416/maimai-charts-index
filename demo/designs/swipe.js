@@ -5,7 +5,7 @@ DETAIL.add({
 /* --u 是 1440×900 時的 1px：海報跟著視窗的寬或高一起放大，誰先不夠就聽誰的。--peek 是鄰居露出來的寬度，--x 是右半邊（note 和說明）開始的位置。
    五邊圖小於 264px 時字會看不清楚，所以有下限；它多佔的 --d 由名稱縮小、note 往右讓來補 */
 .d-swipe{--gap:clamp(10px,1.4vw,28px);--peek:clamp(40px,3.6vw,100px);--w1:clamp(112px,8.34vw,180px);--g1:20px;--f:7px;
-  --h:max(600px,100svh - 188px - var(--w1)/2);--u:min((100vw - 2*var(--peek) - 2*var(--gap))/1296,var(--h)/652);--t:clamp(16px,17*var(--u),23px);
+  --h:max(600px,100svh - 118px - var(--roof) - var(--w1)/2);--u:min((100vw - 2*var(--peek) - 2*var(--gap))/1296,var(--h)/652);--t:clamp(16px,17*var(--u),23px);
   --side:calc(var(--peek) + 16px);--col:max(264px,280*var(--u));--d:calc(var(--col) - 280*var(--u));--x:calc(var(--side) + var(--col) + 370*var(--u));--name:max(130px,220*var(--u) - var(--d));--ask:max(22px,30*var(--u));--disc:calc(330*var(--u));--right:calc(28*var(--u));--in:620deg;--out:-364deg;--at:85% 75%;--far:80%;
   position:relative;isolation:isolate;display:flex;flex-direction:column;gap:14px;padding:16px 0 84px;timeline-scope:--swipe-deck}
 .d-swipe .p0{--bg:var(--main);--fg:var(--ink);--n1:#fff;--n2:#fff;--rim:var(--main-ink);--aw:760;--ax:-130;--ay:-28}
@@ -71,7 +71,7 @@ DETAIL.add({
 
 /* 直的螢幕和小視窗：文字、五邊圖、歌疊成左邊一欄，右邊從上到下是 note，圓盤一樣站在右下角 */
 @media(orientation:portrait),(max-width:1000px),(max-height:500px){
-  .d-swipe{--w1:clamp(92px,(100vw - 260px)/5,112px);--h:calc(100svh - 244px);--u:calc((100vw - 2*var(--peek) - 2*var(--gap))/717);--t:max(16px,16*var(--u));--col:calc(356*var(--u));--d:0px;--x:calc(var(--side) + 366*var(--u));--name:calc(176*var(--u));--ask:calc(31*var(--u));--disc:calc(280*var(--u));--right:calc(8*var(--u));--in:460deg;--out:-180deg;--far:110%}
+  .d-swipe{--w1:clamp(92px,(100vw - 260px)/5,112px);--h:calc(100svh - 174px - var(--roof));--u:calc((100vw - 2*var(--peek) - 2*var(--gap))/717);--t:max(16px,16*var(--u));--col:calc(356*var(--u));--d:0px;--x:calc(var(--side) + 366*var(--u));--name:calc(176*var(--u));--ask:calc(31*var(--u));--disc:calc(280*var(--u));--right:calc(8*var(--u));--in:460deg;--out:-180deg;--far:110%}
   .d-swipe .p0{--aw:490;--ax:-200;--ay:-30}
   .d-swipe .p1{--aw:360;--ax:-67;--ay:85}
   .d-swipe .p2{--aw:300;--ax:15;--ay:75}
@@ -103,17 +103,14 @@ DETAIL.add({
   .d-swipe .disc{position:relative;right:auto;align-self:center;margin-top:auto}
   .d-swipe .story{position:static;padding:0}.d-swipe .story::before{content:none}
   .d-swipe .poster:has([open]) :is(.plot,.songs){display:none}
-  .d-swipe .dock{position:sticky;top:70px;z-index:1;padding-block:10px;background:var(--white)} /* 停在頁首下面，捲到哪裡都知道是哪一張 */
+  .d-swipe .dock{position:sticky;top:var(--eave);z-index:1;padding-block:10px;background:var(--white)} /* 停在頁首下面，捲到哪裡都知道是哪一張 */
+  .d-swipe::after{content:"";order:-2;flex:none;position:sticky;top:0;z-index:1;height:var(--eave);margin-bottom:calc(var(--eave)*-1);background:var(--white)} /* 選單列以上補一條底色，海報捲過去才不會從頁首兩邊再冒出來 */
   .d-swipe .arrow{width:44px;height:44px;min-height:0}
   .d-swipe .tabs button{height:44px}
   .d-swipe .tabs svg{width:150%;right:-25%;top:-10%}
   .d-swipe .tabs span{position:absolute;clip-path:inset(50%);font-size:16px}
 }
-/* 首頁吉祥物的下緣會從海報後面露出來，捲到這一區時用底色蓋掉 */
-.d-swipe::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:90px;background:var(--next);opacity:0}
-.d-swipe.near::before{opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .d-swipe::before{transition:opacity .2s}
   .d-swipe .poster{transition:translate .25s cubic-bezier(.2,.8,.2,1)}
   @media(hover:hover){.d-swipe .slide:hover>[inert]{translate:var(--pull)}}
   .d-swipe .wheel svg{transition:rotate .4s cubic-bezier(.2,.8,.2,1)}
@@ -233,8 +230,6 @@ DETAIL.add({
       io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !raf) land(slides.indexOf(e.target)); }, {root: deck, rootMargin: '0px -49%'});
       slides.forEach(s => io.observe(s));
     }
-    const cover = new IntersectionObserver(es => root.classList.toggle('near', es.at(-1).isIntersecting), {rootMargin: '0px 0px -80%'}); // 只負責蓋住吉祥物
-    cover.observe(root);
 
     function draw(i, k) {
       if (shown[i] === k) return;
@@ -255,7 +250,7 @@ DETAIL.add({
         }
         draw(i, state.k); clip.set(metrics[i].songs[state.k]);
       },
-      unmount() { stop(); clip.destroy(); cover.disconnect(); io?.disconnect(); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); },
+      unmount() { stop(); clip.destroy(); io?.disconnect(); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); },
       reveal() { root.scrollIntoView({behavior: 'instant'}); }, // 左右的位置 show() 已經放好
     };
   },

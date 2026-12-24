@@ -334,7 +334,7 @@ ${SIDE}{
 
 /* 手機上的整頁：頁首拿掉，把高度還給內容 */
 @media(max-width:820px),(max-height:500px){
-  ${PAGE}{scroll-padding:0 0 calc(84px + var(--under))}
+  ${PAGE}{--roof:0px;--eave:0px;scroll-padding:0 0 calc(84px + var(--under))} /* 沒有頁首，不用替它留位置 */
   ${PAGE} .hero{--more:38svh;--fade:46svh}
   ${PAGE} header{display:none}
   ${PAGE} #calc div{display:block;min-height:88px;padding:16px 0 16px 68px;position:relative}
@@ -372,7 +372,7 @@ ${UP}{
 }
 
 /* 電腦上的展示：兩支手機一樣大，站在同一條線上，高度剛好放在頁首和 demo 切換列中間 */
-.d-pocket .booth{--s:min(1.3,tan(atan2(100svh - 186px,868px)),tan(atan2(100vw - 80px,1360px)));display:grid;grid-template:1fr auto/auto auto;justify-content:center;column-gap:calc(76px*var(--s));padding:20px 0 28px}
+.d-pocket .booth{--s:min(1.3,tan(atan2(100svh - 116px - var(--roof),868px)),tan(atan2(100vw - 80px,1360px)));display:grid;grid-template:1fr auto/auto auto;justify-content:center;column-gap:calc(76px*var(--s));padding:20px 0 28px}
 .d-pocket .say{align-self:end;padding-bottom:calc(34px*var(--s))}
 .d-pocket .say h2{font-size:calc(120px*var(--s));line-height:1.1}
 .d-pocket .say p{margin-top:calc(10px*var(--s));font-size:max(17px,26px*var(--s))}

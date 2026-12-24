@@ -11,7 +11,7 @@ DETAIL.add({
   id: 'cards', name: '大卡展開', bg: '#fff',
   css: `
 /* 卡片和面板要對得上，尺寸都由同一組數字算：--W 內容寬、--t 標題、--h 直卡高、--b 橫條高、--card 直卡寬、--s 游標移上去時往外長多少 */
-.d-cards{--W:calc(100vw - clamp(32px,8vw,96px));--t:clamp(28px,6vw,48px);--g:12px;--h:620px;--b:clamp(92px,(100svh - 264px)/5,190px);--pad:clamp(20px,3.6vw,44px);--s:6px;
+.d-cards{--W:calc(100vw - clamp(32px,8vw,96px));--t:clamp(28px,6vw,48px);--g:12px;--h:620px;--b:clamp(92px,(100svh - 194px - var(--roof))/5,190px);--pad:clamp(20px,3.6vw,44px);--s:6px;
   --n1:#fff;--n2:#fff;--rim:var(--main-ink)}
 .d-cards .in{width:var(--W);padding-block:24px 56px}
 .d-cards h2{margin-bottom:16px;font-size:var(--t)}
@@ -124,7 +124,7 @@ DETAIL.add({
 
 @media ${WIDE}{
   /* 取整數：邊緣落在半個像素上時，note 被切掉的地方會多一條淺線 */
-  .d-cards{--W:calc(round(down,min(100vw - 72px,max(1560px,(100svh - 250px)*2.25)) - 64px,10px) + 64px);--t:round(clamp(28px,var(--W)*.029,64px),4px);--g:16px;--gb:12px;--h:calc(round(down,clamp(590px,100svh - 202px - var(--t)*1.25,var(--W)*.58) - 48px,5px) + 48px);--b:calc((var(--h) - 4*var(--gb))/5);--card:calc((var(--W) - 4*var(--g))/5);--pad:calc(var(--W)*.018)}
+  .d-cards{--W:calc(round(down,min(100vw - 72px,max(1560px,(100svh - 250px)*2.25)) - 64px,10px) + 64px);--t:round(clamp(28px,var(--W)*.029,64px),4px);--g:16px;--gb:12px;--h:calc(round(down,clamp(590px,100svh - 132px - var(--roof) - var(--t)*1.25,var(--W)*.58) - 48px,5px) + 48px);--b:calc((var(--h) - 4*var(--gb))/5);--card:calc((var(--W) - 4*var(--g))/5);--pad:calc(var(--W)*.018)}
   .d-cards .in{padding-block:28px 84px}
   .d-cards h2{margin-bottom:20px}
   .d-cards .card,.d-cards h3{display:contents}
@@ -135,7 +135,7 @@ DETAIL.add({
   .d-cards .cards:not(.open) .tag{top:auto;bottom:calc(var(--s) + var(--pad));translate:none;font-size:max(30px,var(--W)*.032);transform-origin:0 100%}
   /* 展開後：左邊大面板，右邊五個橫條。面板比畫面高時橫條跟著停在畫面上 */
   .d-cards .open{grid-template-columns:minmax(0,1fr) 23%}
-  .d-cards .open .bar{--y:calc(var(--n)*(var(--b) + var(--gb)));grid-area:1/2;align-self:start;margin-block:var(--y) calc((4 - var(--n))*(var(--b) + var(--gb)));position:sticky;top:calc(90px + var(--y))}
+  .d-cards .open .bar{--y:calc(var(--n)*(var(--b) + var(--gb)));grid-area:1/2;align-self:start;margin-block:var(--y) calc((4 - var(--n))*(var(--b) + var(--gb)));position:sticky;top:calc(var(--eave) + 20px + var(--y))}
   .d-cards .open .bar .tag{font-size:max(20px,min(var(--W)*.024,var(--b)*.6))}
   .d-cards .open .card:first-child .pic{right:calc(var(--s) - max(0px,var(--b)*1.51 - var(--W)*.152))} /* 視窗偏方時橫條高、圖案大，擊速最左邊那顆會碰到字：往右讓開 */
   .d-cards .on .face{clip-path:inset(var(--s) round var(--r))}
@@ -146,8 +146,8 @@ DETAIL.add({
 }
 /* 視窗不夠寬：五個橫條在面板上面排成一列，往下捲時停在頁首下面。橫條的長寬比不變，排不下就左右滑 */
 @media ${MID}{
-  .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:clamp(560px,100svh - 106px - var(--b),var(--W)*.75);display:block}
-  .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:70px;padding-block:10px 12px;background:#fff}
+  .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:clamp(560px,100svh - 36px - var(--eave) - var(--b),var(--W)*.75);display:block}
+  .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:var(--eave);padding-block:10px 12px;background:#fff}
   .d-cards .open .bar{flex:none;width:var(--bw);margin:0;position:relative;top:auto}
   .d-cards .panel button{scroll-margin-top:calc(var(--b) + 40px)} /* 用鍵盤移動時，焦點不會躲在選單底下 */
 }
@@ -162,7 +162,7 @@ DETAIL.add({
   .d-cards{--W:calc(100vw - 56px);--g:10px;--gb:8px;--h:256px;--pad:14px}
   .d-cards .in{padding-block:14px 48px}
   .d-cards h2{margin-bottom:10px}
-  .d-cards .open .bar{top:calc(78px + var(--y))}
+  .d-cards .open .bar{top:calc(var(--eave) + 8px + var(--y))}
 }
 
 /* 過場。框是一塊真的在改變寬高的粉紅，圓角一路都對；內容用原尺寸貼在框的左上角、由框切掉，所以不會被拉扁。
@@ -211,9 +211,6 @@ DETAIL.add({
 /* 面板變高變矮時，下一個區塊跟著一起滑，不會被卡片壓過去。寬 1200 以上開合都一樣高，不必多擷取這一大塊 */
 #about{view-transition-name:cards-next}
 @media ${WIDE} and (min-width:1200px) and (min-height:560.1px){#about{view-transition-name:none}}
-/* 頁首和 demo 切換列要壓在移動的卡片上面 */
-header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
-::view-transition-group(shell-bar),::view-transition-group(shell-demo){z-index:9}
 /* 系統開了高對比：底色會被拿掉，選到的改用系統的醒目色，其他的補上框 */
 @media(forced-colors:active){
   .d-cards .radar text{fill:CanvasText}
@@ -275,6 +272,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     }
     const seen = j => bars[j].querySelector('.art');
     const top = e => e.getBoundingClientRect().top, place = (e, y) => scrollBy({top: top(e) - y, behavior: 'instant'});
+    const under = gap => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--eave')) + gap; // 頁首下面再空多少
 
     // 面板平常跟在它那張卡後面；橫條排成一列時跟在整列後面
     function seat(i) {
@@ -338,9 +336,9 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
     const cut = () => panel.getBoundingClientRect().bottom > innerHeight;
     // 停到最好讀的位置：直式是那張卡的名稱在頁首下面；寬畫面連大標題一起看，面板底會被切到才把標題讓出去
     function reveal(i) {
-      if (mid.matches) place(grid, 70);
-      else if (wide.matches) { root.parentNode.scrollIntoView({behavior: 'instant'}); if (cut()) place(grid, 82); }
-      else if (cards[i].classList.contains('on')) place(cards[i], 82);
+      if (mid.matches) place(grid, under(0));
+      else if (wide.matches) { root.parentNode.scrollIntoView({behavior: 'instant'}); if (cut()) place(grid, under(20)); }
+      else if (cards[i].classList.contains('on')) place(cards[i], under(12));
     }
     // 最後三個中文字（連標點）綁在一起，最後一行才不會只剩一個字。結尾是英文、數字、日文的不綁：綁了就不能換行，會撐開版面
     const paragraph = t => { const n = t.search(/(\p{Script=Han}[^\p{L}\p{N}\s]{0,6}){3}$/u); return `<p>${n < 0 ? esc(t) : `${esc(t.slice(0, n))}<span class="end">${esc(t.slice(n))}</span>`}</p>`; };
@@ -374,12 +372,17 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo}
         // 直式：展開的那張移到頁首下面；收起時留在原位，已經捲過頭的拉回頁首下面，五張卡才看得到
         // 橫條在上面的排法：打開就把整區推到頁首下面，選單和面板剛好一個畫面看完
         // 其他寬畫面：已經捲過頭、或面板的底會被切到才推，不然會停在半張面板上
-        if (was && !wide.matches) open ? place(cards[i], 82) : place(cards[last], Math.max(y, 82));
-        else if (was && open && mid.matches) { if (last < 0 || top(grid) < 70) place(grid, 70); }
-        else if (was && (top(grid) < 82 || open && cut())) place(grid, 82);
+        if (was && !wide.matches) open ? place(cards[i], under(12)) : place(cards[last], Math.max(y, under(12)));
+        else if (was && open && mid.matches) { if (last < 0 || top(grid) < under(0)) place(grid, under(0)); }
+        else if (was && (top(grid) < under(20) || open && cut())) place(grid, under(20));
         if (inside) bars[open ? i : last].focus({preventScroll: true});
       },
       reveal,
+      // 頁首的選單和誰一樣寬、底下會依序經過哪些卡片。看畫面上的樣子，不看 state：過場時 state 會早一步換掉
+      lane() {
+        const open = grid.classList.contains('open'), rect = e => e.getBoundingClientRect(), box = rect(open && wide.matches && !mid.matches && panel.offsetWidth > 700 ? panel : grid); // 橫放的手機大卡太窄，放不下選單，就和整排一樣寬
+        return {box, cards: !wide.matches ? cards.map(rect) : [open ? rect(panel) : box]};
+      },
       unmount() { clearTimeout(wait); clip.destroy(); document.removeEventListener('keydown', back); sizes.forEach(m => m.removeEventListener('change', fit)); watch.disconnect(); spy.disconnect(); document.fonts.removeEventListener('loadingdone', again); },
     };
   },

@@ -14,7 +14,7 @@ const ease = (x, v, k) => LINEAR ? `linear(${[...Array(61)].map((_, n) => +(1 - 
 DETAIL.add({
   id: 'dial', name: '五角轉盤', bg: 'var(--ink)',
   css: `
-.d-dial{--u:min((100vw - 80px) / 1330,(100svh - 168px) / 767);--R:${u(250)};--b:max(22px,${u(44)});--orbit:calc(var(--R) + var(--b) + ${u(8)});--lit:1.45;--t:var(--u);--stroke:max(3px,${u(4)});
+.d-dial{--u:min((100vw - 80px) / 1330,(100svh - 98px - var(--roof)) / 767);--R:${u(250)};--b:max(22px,${u(44)});--orbit:calc(var(--R) + var(--b) + ${u(8)});--lit:1.45;--t:var(--u);--stroke:max(3px,${u(4)});
   --plate:#292B30;--dim:#C3D2E4;--edge:#8FA3BC;
   overflow-x:clip;color:var(--tint);padding:20px 0 84px}
 .d-dial :focus-visible{outline-color:#fff}
@@ -111,10 +111,10 @@ DETAIL.add({
   .d-dial .side .btn{order:0;place-self:start;margin:0}
 }
 @media ${LOW}{
-  .d-dial{--u:calc((100svh - 86px) / 304);--b:max(22px,${u(24)});--R:calc((100svh - 86px) * .526 - var(--b) * 2.05 - 32px);--orbit:calc(var(--R) + var(--b) + ${u(4)});--stroke:3px;--t:.9px;padding-top:8px}
+  .d-dial{--u:calc((100svh - 8px - var(--roof)) / 304);--b:max(22px,${u(24)});--R:calc((100svh - 8px - var(--roof)) * .526 - var(--b) * 2.05 - 32px);--orbit:calc(var(--R) + var(--b) + ${u(4)});--stroke:3px;--t:.9px;padding-top:8px}
   .d-dial .stage{grid-template-columns:${u(302)} minmax(0,1fr);width:calc(100% - 32px);margin-inline:auto}
   .d-dial .pill{display:none}
-  .d-dial .dial{height:${u(304)};position:sticky;top:78px}
+  .d-dial .dial{height:${u(304)};position:sticky;top:calc(var(--eave) + 8px)}
   .d-dial .hub{left:${u(126)};top:50%}
   .d-dial .panel{grid-template-rows:none;grid-template-columns:auto minmax(0,1fr);column-gap:8px}
   .d-dial .panel>*{grid-area:auto}
