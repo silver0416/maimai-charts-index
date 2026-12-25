@@ -137,7 +137,7 @@ function fit() {
   if (!header.offsetHeight) return;
   if (ph !== phone.matches || thin !== tiny.matches) { ph = phone.matches; thin = tiny.matches; for (const s of [rest, read, lit]) s.clear(); tone = shown = -1; was = []; lag.fill(0); speed.fill(0); } // 換了排法：直接畫成新的樣子
   high = nav.offsetHeight; U = high / ROWS; air = header.offsetHeight - high - SEAM; R = parseFloat(getComputedStyle(star).width) * .565; wide = names.map(b => b.offsetWidth);
-  A = Math.round((home.offsetWidth + (ph ? 11 : 30)) / U); dirty = true; go();
+  A = Math.round((home.offsetWidth + (ph ? 24 : 30)) / U); dirty = true; go();
 }
 const size = new ResizeObserver(fit); [header, document.body, ...names].forEach(e => size.observe(e));
 addEventListener('scroll', go, {passive: true}); addEventListener('resize', go); calm.addEventListener('change', go);
