@@ -21,7 +21,7 @@
   --sub:var(--pink); --sub-ink:#B4235A; --tint:#FFE9F0; --tint-2:#FFD8E5; --face:#FEF5F8;
   --dusk:#B6DEFC,#E7C7E3;
   --r:16px; --gap:16px;
-  --roof:78px; --eave:63px; /* 頁首佔掉的高度：剛點進一段時、往下捲之後（貼齊畫面最上緣，含和卡片之間的縫） */
+  --roof:78px; --eave:62px; /* 頁首佔掉的高度：剛點進一段時、往下捲之後（貼齊畫面最上緣，含和卡片之間的縫） */
   /* 名稱與按鈕、要讀的句子、標題與指標名稱、數字，各自的字體和粗細；demo 的字體選單（fonts.js）改的就是這幾個 */
   --font:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif; --read:"Huninn",var(--font); --head:var(--font); --num:var(--font); --w:500; --bold:800; --numw:800;
 }
@@ -54,7 +54,7 @@ img,svg,video{display:block;max-width:100%}
 
 /* 頁首：離開首頁畫面後才出現。一張和底下內容一樣寬的長卡，本身就是閱讀進度，讀到哪裡方塊就填到哪裡；怎麼動在 topbar.js。
    整條一次只用一種顏色：--c0 是底、--c1 是還沒讀到的、--c2 是讀過的和星星。「五個指標」用主色，「專案介紹」（.pink）固定是粉色 */
-header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:57px;--big:24px;--pad:16px;--home:124px;--logo:92px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
+header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:124px;--logo:92px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
 :root[data-main=pink] header,header .pink{--c0:#FBDCE7;--c1:#F9B8D1;--c2:var(--pink)}
 header[inert]{transform:translateY(-120px)}
 header .slab{position:absolute;left:20px;right:20px;top:calc(var(--roof) - var(--tall) - 6px);container:bar/inline-size}
@@ -64,7 +64,7 @@ header .ring{position:absolute;inset:auto -16px -22px;height:81px;border:solid v
 header .ring.round{height:auto;border:0;border-radius:22px;clip-path:none;background:var(--next);visibility:visible}
 header .fill{position:absolute;inset:0;border-radius:var(--rt,16px) var(--rt,16px) 16px 16px;overflow:hidden;background:var(--c0);transition:background .12s}
 header .fill svg{width:100%;height:100%;overflow:visible}
-header .rest{fill:var(--c1)}header .read{fill:var(--c2)}header .cut{fill:var(--c0)}header .lit{fill:#fff}
+header .rest{fill:var(--c1)}header .read{fill:var(--c2)}header .lit{fill:#fff}
 header .star{position:absolute;left:0;top:50%;width:56px;height:56px;margin:-28px;overflow:visible}
 header .star path{fill:#fff;stroke:#fff;stroke-width:26.4;stroke-linejoin:round}
 header .star path+path{fill:none;stroke:var(--c2);stroke-width:13.3}
@@ -240,22 +240,23 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   header .mark{display:block;width:36px;height:36px;padding:4px;border:2px solid var(--ink);border-radius:50%;background:var(--ink);color:#fff;transition:scale .15s}
   header .disc:active .mark{scale:.94;background:#fff;color:var(--ink)}
 }
-/* 手機：排法和電腦一樣，只是每樣都小一號 */
+/* 手機：正在讀的名稱往上讓一點，星星走在它下面 */
 @media(max-width:719.9px){
-  :root{--roof:70px;--eave:57px}
-  header{--tall:51px;--big:16px;--pad:0px;--home:80px;--logo:62px}
+  :root{--roof:70px;--eave:58px}
+  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px}
   header .home{padding-left:10px}
-  header .star{width:28px;height:28px;margin:-14px}
-  header .go{padding:0 4px 0 18px}
-  header .two{margin-right:-4px;padding-left:20px}
+  header .star{top:38px;width:24px;height:24px;margin:-12px}
+  header .go{padding:0 4px 0 34px}
+  header .two{margin-right:-7px;padding-left:38px}
   header .late .one{margin-right:-10px}
-  header .go span{transition:scale .15s,translate .3s var(--spring)}header .late .one span{translate:-6px 0}
+  header .go span{transition:scale .15s,translate .3s var(--spring)}
+  header .go[aria-current] span{translate:0 -9px}
   header .go b{scale:.875}header .go[aria-current] b{scale:1}
   header .disc{margin-left:-4px;padding:0 7px 0 3px}
   header .mark{width:34px;height:34px}
 }
 @media(max-width:375px){header{--home:66px;--logo:52px}header .home{padding-left:8px}}
-@media(max-width:352px){header{--big:14px}header .star{width:24px;height:24px;margin:-12px}header .go b{scale:.9}}
+@media(max-width:352px){header .one{padding-left:14px}header .two{padding-left:24px}header .late .one{margin-right:-8px}}
 @media(prefers-reduced-motion:reduce){header *{transition:none!important}}
 /* 系統開了高對比：底色會被拿掉，改用框和底線 */
 @media(forced-colors:active){header .fill svg,header .star{display:none}header nav{border:2px solid ButtonBorder;border-radius:var(--r);background:Canvas}header .home img{forced-color-adjust:none;background:#fff}header [aria-current] b{text-decoration:underline;text-underline-offset:.3em}}
@@ -267,7 +268,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 </head>
 <body>
 <header id="bar" inert><div class="slab"><span class="ring"></span><nav aria-label="主要選單">
-  <span class="fill" aria-hidden="true"><svg><path class="rest"/><path class="read"/><path class="lit"/><path class="cut"/></svg></span>
+  <span class="fill" aria-hidden="true"><svg><path class="rest"/><path class="read"/><path class="lit"/></svg></span>
   <svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/></svg>
   <a class="home" href="#top" aria-label="maidx 首頁"><img src="../img/logo.svg" alt="" width="560" height="277"></a>
   <a class="go one" href="#metrics"><span><b>五個指標</b></span></a>
