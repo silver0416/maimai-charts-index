@@ -53,8 +53,9 @@ img,svg,video{display:block;max-width:100%}
 .btn.sm{min-height:44px;padding:0 20px;font-size:16px}
 
 /* 頁首：離開首頁畫面後才出現。一張和底下內容一樣寬的長卡，本身就是閱讀進度，讀到哪裡方塊就填到哪裡；怎麼動在 topbar.js。
-   整條一次只用一種顏色：--c0 是底、--c1 是還沒讀到的、--c2 是讀過的和星星。「五個指標」用主色，「專案介紹」（.pink）固定是粉色 */
-header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:124px;--logo:92px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
+   整條一次只用一種顏色：--c0 是底、--c1 是還沒讀到的、--c2 是讀過的和星星。「五個指標」用主色，「專案介紹」（.pink）固定是粉色
+   階梯兩邊的間距：--gap 是最靠左的那塊和左邊的東西隔多遠，--in 是和正在讀的名稱隔多遠（topbar.js 會照 --in 把方塊對齊名稱） */
+header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:124px;--edge:14px;--logo:92px;--gap:28px;--in:22px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
 :root[data-main=pink] header,header .pink{--c0:#FBDCE7;--c1:#F9B8D1;--c2:var(--pink)}
 header[inert]{transform:translateY(-120px)}
 header .slab{position:absolute;left:20px;right:20px;top:calc(var(--roof) - var(--tall) - 6px);container:bar/inline-size}
@@ -69,11 +70,11 @@ header .star{position:absolute;left:0;top:50%;width:56px;height:56px;margin:-28p
 header .star path{fill:#fff;stroke:#fff;stroke-width:26.4;stroke-linejoin:round}
 header .star path+path{fill:none;stroke:var(--c2);stroke-width:13.3}
 header a{position:relative;flex:none;display:flex;align-items:center;font:var(--bold) 16px/1 var(--head);text-decoration:none;white-space:nowrap}
-header .home{width:var(--home);padding-left:14px;border-radius:var(--rt,16px) 0 0 16px;outline-offset:-3px}
+header .home{width:var(--home);padding-left:var(--edge);border-radius:var(--rt,16px) 0 0 16px;outline-offset:-3px}
 header .home img{width:var(--logo);height:auto;transition:scale .15s}
 /* 兩個段落：正在讀的靠左、放大，另一個退到旁邊。連結的範圍往左多留一段，讓星星和方塊走 */
 header .go{padding:0 6px 0 50px}
-header .one{margin-right:auto}
+header .one{margin-right:auto;padding-left:calc(var(--edge) + var(--logo) + var(--gap) + 56px + var(--in) - var(--home) - var(--pad))} /* 56px：階梯從最靠左的那塊到缺口，一共四格 */
 header .two{margin-right:-16px;padding-left:88px}
 header .late .one{margin-right:calc(-16px - var(--big))}
 header .late .two{margin-right:auto}
@@ -234,24 +235,24 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   .links .btn{flex:1 1 auto;white-space:normal;text-align:center}
 }
 /* 頁首變窄：先把字和星星縮小，再把 Discord 換成圖示。看的是選單自己多寬，因為大卡打開時它會跟著變窄 */
-@media(min-width:720px){@container bar (max-width:880px){header nav{--big:20px;--pad:12px;--home:106px;--logo:80px}header .star{width:48px;height:48px;margin:-24px}}}
+@media(min-width:720px){@container bar (max-width:880px){header nav{--big:20px;--pad:12px;--home:106px;--logo:80px;--gap:24px;--in:18px}header .star{width:48px;height:48px;margin:-24px}}}
 @container bar (max-width:780px){
   header .disc span{position:absolute;clip-path:inset(50%)}
   header .mark{display:block;width:36px;height:36px;padding:4px;border:2px solid var(--ink);border-radius:50%;background:var(--ink);color:#fff;transition:scale .15s}
   header .disc:active .mark{scale:.94;background:#fff;color:var(--ink)}
 }
-/* 手機：名稱和星星排同一行，底色只有一種。一格 13px，下面三個位置都配合方塊的格線，改的時候一次加減 13px：
+/* 手機：名稱和星星排同一行，底色只有一種。一格 13px。螢幕越寬 --gap 越大，窄的時候才把空間留給星星走。
    --one、--two 是讀到第一、第二段時，正在讀的名稱從哪裡開始；--aside 是讀到第二段時，第一個名稱往左讓到哪裡。
-   階梯最靠左的那一塊在名稱左邊 31px，和 logo、「五個指標」之間都留 18px 以上（345px 以下的手機放不下，少一點） */
+   26px 是階梯從最靠左的那塊到名稱旁邊那塊，一共兩格 */
 @media(max-width:719.9px){
   :root{--roof:70px;--eave:58px}
-  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px;--one:122px;--two:187px;--aside:82px}
-  header .home{padding-left:10px}
+  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px;--edge:10px;--gap:clamp(9px,11cqi - 21px,26px);--least:18px;--in:13px;
+    --aside:calc(var(--edge) + var(--logo) + var(--gap));--one:calc(var(--edge) + var(--logo) + max(var(--gap),var(--least)) + 26px + var(--in));--two:calc(var(--aside) + 3.5*var(--big) + var(--gap) - 3px + 26px + var(--in))}
   header :is(.rest,.lit){display:none}
   header .star{width:26px;height:26px;margin:-13px}
   header .go{padding:0 4px}
   header .one{padding-left:calc(var(--one) - var(--home) - var(--pad))}
-  header .two{margin-right:-7px;padding-left:20px}
+  header .two{margin-right:calc(clamp(8px,8cqi - 19px,16px) - 15px);padding-left:20px} /* clamp 的是「專案介紹」和 Discord 隔多遠 */
   header .late .one{margin-right:calc(var(--two) - var(--one) - 4*var(--big) - 32px)}
   header .late .one span{translate:calc(var(--aside) - var(--one)) 0}
   header .go span{transition:scale .15s,translate .3s var(--spring)}
@@ -259,9 +260,9 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   header .disc{margin-left:-4px;padding:0 7px 0 3px}
   header .mark{width:34px;height:34px}
 }
-@media(max-width:389.9px){header{--home:66px;--logo:52px;--one:109px;--two:174px;--aside:69px}header .home{padding-left:8px}}
-@media(max-width:367.9px){header{--big:15px}header .star{width:22px;height:22px;margin:-11px}}
-@media(max-width:345.9px){header{--big:14px;--home:56px;--logo:44px;--one:96px;--two:148px;--aside:59px}header .star{width:20px;height:20px;margin:-10px}}
+@media(max-width:389.9px){header{--home:66px;--logo:52px;--edge:8px}}
+@media(max-width:367.9px){header{--big:15px;--in:10px}header .star{width:22px;height:22px;margin:-11px}}
+@media(max-width:345.9px){header{--big:14px;--home:56px;--logo:44px;--least:0px;--in:7px}header .star{width:20px;height:20px;margin:-10px}}
 @media(prefers-reduced-motion:reduce){header *{transition:none!important}}
 /* 系統開了高對比：底色會被拿掉，改用框和底線 */
 @media(forced-colors:active){header .fill svg,header .star{display:none}header nav{border:2px solid ButtonBorder;border-radius:var(--r);background:Canvas}header .home img{forced-color-adjust:none;background:#fff}header [aria-current] b{text-decoration:underline;text-underline-offset:.3em}}

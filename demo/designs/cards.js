@@ -19,13 +19,15 @@ DETAIL.add({
 .d-cards .menu{display:contents}
 .d-cards .card{border-radius:var(--r);background:var(--main)}
 .d-cards .bar{display:block;position:relative;width:100%;height:var(--b);padding:0;border:0;border-radius:var(--r);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-/* 底色比按鈕大一圈，平常用 clip-path 收著，移上去才放出來：卡片長大，旁邊的卡不會動 */
+/* 底色比按鈕大一圈，平常用 clip-path 收著，移上去才放出來：卡片長大，旁邊的卡不會動。
+   靠著整排左右邊緣的那一側不長（--fl、--fr）：頁首的選單和整排一樣寬，長出去就會從選單旁邊露出來 */
+.d-cards .card{--fl:var(--s);--fr:var(--s)}
 .d-cards .face{position:absolute;inset:calc(var(--s)*-1);background:var(--main);clip-path:inset(var(--s) round var(--r));@media(prefers-reduced-motion:no-preference){transition:clip-path .2s cubic-bezier(.2,1.5,.4,1)}}
 .d-cards .pic{position:absolute;right:var(--s);top:calc(var(--s) - var(--b)*.16);width:calc(var(--b)*1.65)}
 .d-cards .pic svg{width:100%;height:auto}
 .d-cards .tag{position:absolute;left:calc(var(--s) + var(--pad));top:50%;translate:0 -50%;font:var(--bold) clamp(34px,8vw,64px)/1 var(--head);white-space:nowrap;transform-origin:0 50%;@media(prefers-reduced-motion:no-preference){transition:transform .2s cubic-bezier(.2,1.5,.4,1)}}
 @media(hover:hover){
-  .d-cards .bar:hover .face{clip-path:inset(0 round calc(var(--r) + var(--s)/2))}
+  .d-cards .bar:hover .face{clip-path:inset(0 var(--fr) 0 var(--fl) round calc(var(--r) + var(--s)/2))}
   .d-cards .bar:hover .tag{transform:scale(1.12)}
 }
 .d-cards .bar:active .face{clip-path:inset(calc(var(--s) + 4px) round var(--r))}
@@ -128,6 +130,8 @@ DETAIL.add({
   .d-cards .in{padding-block:28px 84px}
   .d-cards h2{margin-bottom:20px}
   .d-cards .card,.d-cards h3{display:contents}
+  .d-cards .card:not(:first-child){--fl:0px}
+  .d-cards .card:not(:last-child){--fr:0px}
   .d-cards .cards:not(.open){grid-template-columns:repeat(5,minmax(0,1fr))}
   .d-cards .cards:not(.open) .bar{height:var(--h)}
   .d-cards .card:first-child{--x:calc(var(--card)*.1)} /* 擊速最左邊那顆剛好貼齊卡片邊緣，往右移才像其他張一樣被切掉 */
@@ -135,6 +139,7 @@ DETAIL.add({
   .d-cards .cards:not(.open) .tag{top:auto;bottom:calc(var(--s) + var(--pad));translate:none;font-size:max(30px,var(--W)*.032);transform-origin:0 100%}
   /* 展開後：左邊大面板，右邊五個橫條。面板比畫面高時橫條跟著停在畫面上 */
   .d-cards .open{grid-template-columns:minmax(0,1fr) 23%}
+  .d-cards .open .card{--fl:0px;--fr:var(--s)}
   .d-cards .open .bar{--y:calc(var(--n)*(var(--b) + var(--gb)));grid-area:1/2;align-self:start;margin-block:var(--y) calc((4 - var(--n))*(var(--b) + var(--gb)));position:sticky;top:calc(var(--eave) + 20px + var(--y))}
   .d-cards .open .bar .tag{font-size:max(20px,min(var(--W)*.024,var(--b)*.6))}
   .d-cards .open .card:first-child .pic{right:calc(var(--s) - max(0px,var(--b)*1.51 - var(--W)*.152))} /* 視窗偏方時橫條高、圖案大，擊速最左邊那顆會碰到字：往右讓開 */
@@ -149,6 +154,8 @@ DETAIL.add({
   .d-cards .open{--bw:max(176px,round(down,(var(--W) - 4*var(--gb))/5,1px));--b:calc(var(--bw)/2.6);--h:clamp(560px,100svh - 36px - var(--eave) - var(--b),var(--W)*.75);display:block}
   .d-cards .open .menu{display:flex;gap:var(--gb);position:sticky;z-index:2;top:var(--eave);padding-block:10px 12px;background:#fff;box-shadow:0 -2px #fff} /* 白底往上多墊 2px，藏在頁首下面：螢幕縮放 125%、150% 時，兩塊白底之間才不會透出一條藍線 */
   .d-cards .open .bar{flex:none;width:var(--bw);margin:0;position:relative;top:auto}
+  .d-cards .open .card:first-child{--fl:var(--s)}
+  .d-cards .open .card:not(:last-child){--fr:0px}
   .d-cards .panel button{scroll-margin-top:calc(var(--b) + 40px)} /* 用鍵盤移動時，焦點不會躲在選單底下 */
 }
 /* 五個最小的橫條加起來比內容寬：出現左右捲軸 */
