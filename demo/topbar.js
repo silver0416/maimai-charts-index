@@ -2,17 +2,18 @@
 // ・一次只有一種顏色：讀「五個指標」時整條是主色，捲到「專案介紹」換成粉色。換段時舊的方塊先收乾淨，底色和星星才換，新的才掃出來
 // ・寬度跟著底下那一塊內容（DETAIL.lane()，沒有的話就是網頁的內容寬）：大卡打開時和大卡一樣寬，大卡捲走後換成「專案介紹」的寬
 // ・一捲動就往上貼齊畫面最上緣，和底下的卡片之間隔著一條頁面底色
+// ・手機窄，比電腦少一點東西：底色只有一種，方塊只有左右兩道階梯，名稱一直整個在實色上
 {
 const {calm} = DETAIL, page = document.documentElement, header = document.getElementById('bar'), $ = s => header.querySelector(s);
 const metrics = document.getElementById('metrics'), about = document.getElementById('about'), column = about.querySelector('.in');
 const slab = $('.slab'), ring = $('.ring'), nav = $('nav'), star = $('.star'), home = $('.home'), disc = $('.disc'), links = [$('.one'), $('.two')], names = links.map(a => a.querySelector('b'));
-const phone = matchMedia('(max-width:719.9px)'), tiny = matchMedia('(max-width:352px)'), mouse = matchMedia('(hover:hover)');
+const phone = matchMedia('(max-width:719.9px)'), mouse = matchMedia('(hover:hover)');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- 方塊 ---------- */
 // 盤面四列，一格 U 像素。每一格記著自己現在多大（0～1），輪到它就跳出來；下面的列快一點，看起來才像一片一片翻過去
 const ROWS = 4, COLS = 300, SEAM = 6; // SEAM：選單和卡片之間那條縫
-let ph, thin, U, R, A, high, air, wide = [0, 0]; // 手機的排法、最窄的手機、一格多大、星星的半徑、第一段從第幾欄開始、選單的高、離畫面上緣多遠、兩個名稱的寬
+let ph, U, R, A, high, air, wide = [0, 0]; // 手機的排法、一格多大、星星的半徑、第一段從第幾欄開始、選單的高、離畫面上緣多遠、兩個名稱的寬
 function sheet(el) {
   const size = new Float32Array(ROWS * COLS); let d = '', drawn = false;
   const box = (x, y, w, h) => `M${(x * U).toFixed(1)} ${(y * U).toFixed(1)}h${(w * U).toFixed(1)}v${(h * U).toFixed(1)}h${(-w * U).toFixed(1)}z`;
@@ -33,13 +34,13 @@ function sheet(el) {
   return paint;
 }
 const rest = sheet($('.rest')), read = sheet($('.read')), lit = sheet($('.lit')); // 還沒讀到的、讀過的、滑鼠指到的
-// 讀到的地方：45 度的階梯，外面零散跟著一兩塊，前進一格就換一種排法。數字是離階梯幾格，0 是沒有
-const LOOSE = [['0110', '0011', '0100', '0021'], ['0100', '0000', '0010', '0000']], HOLE = [['0000', '0000', '0010', '0000'], ['0000', '0000', '0000', '0000']];
-const front = x => { const e = Math.ceil(x / U + (ROWS - 1) / 2 - .5), n = (e % 4 + 4) % 4, loose = LOOSE[+ph][n], hole = HOLE[+ph][n];
-  return (c, r) => { const d = c + r - e; return d < 0 ? !(+hole[r] && -1 - d === +hole[r]) : +loose[r] > 0 && d === +loose[r]; }; };
-// 兩段的交界：固定不動的斜邊，最上面一列到第 e 格，往下每列退一格（手機窄，兩列退一格），外面跟著兩塊
-const slant = e => (c, r) => { const d = c + (ph ? r >> 1 : r) - e; return d < 0 || d === 1 && (r === 1 || r === 2) && !thin; };
-const seam = x => Math.floor(ph ? x / U - (thin ? 1 : 2) : (x - 32) / U); // 名稱從 x 開始時，交界在第幾欄
+// 讀到的地方：45 度的階梯，最少到第 least 格。電腦上外面零散跟著一兩塊，前進一格就換一種排法，數字是離階梯幾格，0 是沒有。手機的星星就走在階梯上，不放零散的方塊
+const LOOSE = ['0110', '0011', '0100', '0021'], HOLE = ['0000', '0000', '0010', '0000'];
+const front = (x, least) => { const e = Math.max(least, Math.ceil(x / U + (ROWS - 1) / 2 - .5)), n = (e % 4 + 4) % 4, loose = LOOSE[n], hole = HOLE[n];
+  return (c, r) => { const d = c + r - e; return ph ? d < 0 : d < 0 ? !(+hole[r] && -1 - d === +hole[r]) : +loose[r] > 0 && d === +loose[r]; }; };
+// 兩段的交界：固定不動的斜邊，最上面一列到第 e 格，往下每列退一格。電腦上外面跟著兩塊，手機只有階梯
+const slant = e => (c, r) => { const d = c + r - e; return d < 0 || !ph && d === 1 && (r === 1 || r === 2); };
+const seam = x => ph ? Math.floor((x - 4) / U) + 1 : Math.floor((x - 32) / U); // 名稱從 x 開始時，交界在第幾欄。手機上名稱緊接在第二列的階梯後面
 
 /* ---------- 位置 ---------- */
 const left = el => { let x = 0; for (; el && el !== nav; el = el.offsetParent) x += el.offsetLeft; return x; }; // 在選單裡的位置，不受放大和位移影響
@@ -80,26 +81,27 @@ function step(dt) {
   else { turn = Math.min(turn, s); if (past >= 4 && (past > 68 || s > turn + 24)) { out = 1; turn = s; } }
   if (box && box.view === view && !calm.matches) slip = [(box.left - to.left) * (1 - spread), (box.width - to.width) * (1 - spread)].map((v, n) => { v = (v + slip[n]) * Math.exp(-14 * dt); return Math.abs(v) < .4 ? 0 : v; }); else slip = [0, 0];
   box = {view, left: to.left, width: to.width}; spread = Math.min(near(spread, out, out ? 14 : 30, dt), clamp(past / 4));
-  const width = lerp(to.width, col.width, spread) + slip[1], x0 = lerp(to.left, col.left, spread) + slip[0];
+  let width = lerp(to.width, col.width, spread) + slip[1], x0 = lerp(to.left, col.left, spread) + slip[0];
+  if (ph) { const l = Math.floor(x0 + .02); width = Math.ceil(x0 + width - .02) - l; x0 = l; } // 手機的卡片寬常常不是整數，選單往外取整，底下的卡片才不會從旁邊露出一條邊
   if (Math.abs(width - W) > .04 || dirty) { W = width; slab.style.width = W.toFixed(2) + 'px'; dirty = true; }
   slab.style.left = x0.toFixed(2) + 'px';
   if (dirty) { L = names.map(left); stop = left(disc); dirty = false; }
 
-  // 星星：電腦上從名稱右邊出發，後面拖著階梯；手機上走在名稱下面，整格都能走。full：捲到底，顏色流到最右邊，整條填滿就是讀完
+  // 星星：從名稱右邊出發，和名稱同一行，走到下一個名稱（或 Discord）前面。電腦上後面拖著階梯，手機上走在階梯上。full：捲到底，顏色流到最右邊，整條填滿就是讀完
   const f = i && p > .99 ? 1 : 0; full = near(full, f, f ? 7 : 26, dt);
-  const back = ph ? 22 : 2 * U + R + 2, from = ph ? ((i ? seam(L[1]) : A) + (thin ? 0 : 1)) * U + R + 2 : L[i] + wide[i] + 12 + 3 * U + back;
-  const goal = (i ? stop - (ph ? 2 : 6) : (seam(L[1]) - (ph ? 1 : 3)) * U - (ph ? 1 : -4)) - R;
+  const back = ph ? 12 : 2 * U + R + 2, from = L[i] + wide[i] + (ph ? 4 + R : 12 + 3 * U + back);
+  const goal = (i ? stop - (ph ? 1 : 6) : ph ? L[1] - 4 : (seam(L[1]) - 3) * U + 4) - R;
   const x1 = glide(1, L[1], dt, s), x = glide(0, lerp(from, Math.max(from, goal), p), dt, s); at = s;
   links[1].style.translate = (x1 - L[1]).toFixed(1) + 'px';
 
   // 顏色：換段時，舊的跟著名稱滑動的方向收走，收乾淨才換底色，新的再從名稱（或 logo）旁邊掃出來。鮮豔的藍和粉同時出現，看久了眼睛會不舒服
-  const B = seam(x1), cap = W / U + 8, mine = slant(A), mid = i || !glow ? slant(B) : (c, r) => c + (ph ? r >> 1 : r) < B, done = front(lerp(x - back, W + 4 * U, i ? full : 0));
+  const B = seam(x1), cap = W / U + 8, mine = slant(A), mid = i || !glow ? slant(B) : (c, r) => c + r < B, done = front(lerp(x - back, W + 4 * U, i ? full : 0), ph ? Math.ceil(((i ? x1 : L[0]) + wide[i] + 2) / U) + 2 : 0);
   const recolor = () => { tone = i; nav.classList.toggle('pink', !!i); };
   if (tone < 0 || calm.matches) { if (tone !== i) recolor(); flood = cap; gone = 0; }
   else if (tone !== i) { gone = Math.min(1, gone + dt / .12); if (gone === 1 && !left_) { recolor(); flood = gone = 0; } }
   else { flood = gone ? cap : Math.min(flood + dt * W / U / .26, cap); gone = 0; }
-  const far = tone ? lerp(B, W / U + 4, gone) : Math.min(A + flood, lerp(B + 4, A, gone)), here = tone ? (c, r) => !mid(c, r) && c + r < B + flood && c + r >= far : (c, r) => !mine(c, r) && mid(c, r) && c + r < far;
-  left_ = rest(here, dt, W); left_ = read((c, r) => here(c, r) && done(c, r), dt, W) || left_;
+  const far = tone ? lerp(B, W / U + 4, gone) : Math.min(A + flood, lerp(B + 4, A, gone)), here = tone ? (c, r) => !mid(c, r) && c + r < B + flood && c + r >= far : (c, r) => !mine(c, r) && (ph || mid(c, r)) && c + r < far;
+  left_ = !ph && rest(here, dt, W); left_ = read((c, r) => here(c, r) && done(c, r), dt, W) || left_;
   let busy = left_ || tone !== i || flood < cap;
   // 滑鼠指到另一段：那一塊一格一格翻成白色
   if (!ph) {
@@ -135,9 +137,9 @@ const tick = t => { const dt = clamp((t - last) / 1000, .001, .034); last = t; r
 const go = () => { if (run) return; if (!last || performance.now() - last > 60) last = performance.now() - 16; run = requestAnimationFrame(tick); };
 function fit() {
   if (!header.offsetHeight) return;
-  if (ph !== phone.matches || thin !== tiny.matches) { ph = phone.matches; thin = tiny.matches; for (const s of [rest, read, lit]) s.clear(); tone = shown = -1; was = []; lag.fill(0); speed.fill(0); } // 換了排法：直接畫成新的樣子
+  if (ph !== phone.matches) { ph = phone.matches; for (const s of [rest, read, lit]) s.clear(); tone = shown = -1; was = []; lag.fill(0); speed.fill(0); } // 換了排法：直接畫成新的樣子
   high = nav.offsetHeight; U = high / ROWS; air = header.offsetHeight - high - SEAM; R = parseFloat(getComputedStyle(star).width) * .565; wide = names.map(b => b.offsetWidth);
-  A = Math.round((home.offsetWidth + (ph ? 24 : 30)) / U); dirty = true; go();
+  A = ph ? seam(left(names[0])) : Math.round((home.offsetWidth + 30) / U); dirty = true; go();
 }
 const size = new ResizeObserver(fit); [header, document.body, ...names].forEach(e => size.observe(e));
 addEventListener('scroll', go, {passive: true}); addEventListener('resize', go); calm.addEventListener('change', go);

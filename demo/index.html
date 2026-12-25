@@ -240,24 +240,28 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   header .mark{display:block;width:36px;height:36px;padding:4px;border:2px solid var(--ink);border-radius:50%;background:var(--ink);color:#fff;transition:scale .15s}
   header .disc:active .mark{scale:.94;background:#fff;color:var(--ink)}
 }
-/* 手機：正在讀的名稱往上讓一點，星星走在它下面。方塊和左邊的 logo、名稱至少隔一格半；讀到第二段時，第一個名稱往左讓出位置 */
+/* 手機：名稱和星星排同一行，底色只有一種。一格 13px，下面三個位置都配合方塊的格線，改的時候一次加減 13px：
+   --one、--two 是讀到第一、第二段時，正在讀的名稱從哪裡開始；--aside 是讀到第二段時，第一個名稱往左讓到哪裡。
+   階梯最靠左的那一塊在名稱左邊 31px，和 logo、「五個指標」之間都留 18px 以上（345px 以下的手機放不下，少一點） */
 @media(max-width:719.9px){
   :root{--roof:70px;--eave:58px}
-  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px}
+  header{--tall:52px;--big:16px;--pad:4px;--home:80px;--logo:62px;--one:122px;--two:187px;--aside:82px}
   header .home{padding-left:10px}
-  header .star{top:38px;width:24px;height:24px;margin:-12px}
-  header .go{padding:0 4px 0 34px}
-  header .one{padding-left:47px}
-  header .two{margin-right:-7px;padding-left:38px}
-  header .late .one{margin-right:-35px}
+  header :is(.rest,.lit){display:none}
+  header .star{width:26px;height:26px;margin:-13px}
+  header .go{padding:0 4px}
+  header .one{padding-left:calc(var(--one) - var(--home) - var(--pad))}
+  header .two{margin-right:-7px;padding-left:20px}
+  header .late .one{margin-right:calc(var(--two) - var(--one) - 4*var(--big) - 32px)}
+  header .late .one span{translate:calc(var(--aside) - var(--one)) 0}
   header .go span{transition:scale .15s,translate .3s var(--spring)}
-  header .go[aria-current] span{translate:0 -9px}header .late .one span{translate:-39px 0}
   header .go b{scale:.875}header .go[aria-current] b{scale:1}
   header .disc{margin-left:-4px;padding:0 7px 0 3px}
   header .mark{width:34px;height:34px}
 }
-@media(max-width:375px){header{--home:66px;--logo:52px}header .home{padding-left:8px}header .two{padding-left:26px}header .late .one{margin-right:-23px}}
-@media(max-width:352px){header{--big:15px}header .one{padding-left:27px}header .two{padding-left:14px}header .late .one{margin-right:-13px}header .late .one span{translate:-27px 0}}
+@media(max-width:389.9px){header{--home:66px;--logo:52px;--one:109px;--two:174px;--aside:69px}header .home{padding-left:8px}}
+@media(max-width:367.9px){header{--big:15px}header .star{width:22px;height:22px;margin:-11px}}
+@media(max-width:345.9px){header{--big:14px;--home:56px;--logo:44px;--one:96px;--two:148px;--aside:59px}header .star{width:20px;height:20px;margin:-10px}}
 @media(prefers-reduced-motion:reduce){header *{transition:none!important}}
 /* 系統開了高對比：底色會被拿掉，改用框和底線 */
 @media(forced-colors:active){header .fill svg,header .star{display:none}header nav{border:2px solid ButtonBorder;border-radius:var(--r);background:Canvas}header .home img{forced-color-adjust:none;background:#fff}header [aria-current] b{text-decoration:underline;text-underline-offset:.3em}}
