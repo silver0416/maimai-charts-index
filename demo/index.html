@@ -56,7 +56,7 @@ img,svg,video{display:block;max-width:100%}
    整條一次只用一種顏色：--c0 是底、--c1 是還沒讀到的、--c2 是讀過的和星星。「五個指標」用主色，「專案介紹」（.pink）固定是粉色；
    手機版的大卡藍粉輪流，輪到輔色時選單跟著換（.sub）
    階梯兩邊的間距：--gap 是最靠左的那塊和左邊的東西隔多遠，--in 是和正在讀的名稱隔多遠（topbar.js 會照 --in 把方塊對齊名稱） */
-header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:124px;--edge:14px;--logo:92px;--gap:28px;--in:22px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);overflow-x:clip;pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
+header{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue);--tall:56px;--big:24px;--pad:16px;--home:132px;--edge:14px;--logo:100px;--gap:28px;--in:22px;--spring:cubic-bezier(.3,1.6,.45,1);position:fixed;inset:0 0 auto;z-index:10;height:var(--roof);overflow-x:clip;pointer-events:none;@media(prefers-reduced-motion:no-preference){transition:transform .25s}}
 :root[data-main=pink] header,header :is(.pink,.sub){--c0:#FBDCE7;--c1:#F9B8D1;--c2:var(--pink)}
 :root[data-main=pink] header .sub{--c0:#D3E7FF;--c1:#B2E1FF;--c2:var(--blue)}
 header[inert]{transform:translateY(-120px)}
@@ -243,7 +243,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
   .links .btn{flex:1 1 auto;white-space:normal;text-align:center}
 }
 /* 頁首變窄：先把字和星星縮小，再把 Discord 換成圖示。看的是選單自己多寬，因為大卡打開時它會跟著變窄 */
-@media(min-width:720px){@container bar (max-width:880px){header nav{--big:20px;--pad:12px;--home:106px;--logo:80px;--gap:24px;--in:18px}header .star{width:48px;height:48px;margin:-24px}}}
+@media(min-width:720px){@container bar (max-width:880px){header nav{--big:20px;--pad:12px;--home:114px;--logo:88px;--gap:24px;--in:18px}header .star{width:48px;height:48px;margin:-24px}}}
 @container bar (max-width:780px){
   header .disc span{position:absolute;clip-path:inset(50%)}
   header .mark{display:block;width:36px;height:36px;padding:4px;border:2px solid var(--ink);border-radius:50%;background:var(--ink);color:#fff;transition:scale .15s}
@@ -285,7 +285,7 @@ header{view-transition-name:shell-bar}.demo{view-transition-name:shell-demo} /* 
 <header id="bar" inert><div class="slab"><span class="ring"></span><nav aria-label="主要選單">
   <span class="fill" aria-hidden="true"><svg><path class="rest"/><path class="read"/><path class="lit"/></svg></span>
   <svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/><path d="M0 -43.35L14.12 -19.43L41.23 -13.4L22.84 7.42L25.48 35.07L0 24.02L-25.48 35.07L-22.84 7.42L-41.23 -13.4L-14.12 -19.43Z"/></svg>
-  <a class="home" href="#top" aria-label="maidx 首頁"><picture><source media="(max-width:719.9px),(max-height:500px) and (max-width:1000px)" srcset="img/logo-small.svg" width="560" height="185"><img src="../img/logo.svg" alt="" width="560" height="277"></picture></a>
+  <a class="home" href="#top" aria-label="maidx 首頁"><img src="img/logo-small.svg" alt="" width="560" height="185"></a>
   <a class="go one" href="#metrics"><span><b>五個指標</b></span></a>
   <a class="go two" href="#about"><span><b>專案介紹</b></span></a>
   <a class="disc" href="https://discord.gg/x2c9P5v6D7" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" fill="currentColor"/></svg><span>加入 Discord</span></a>
