@@ -1,7 +1,7 @@
 // 設計「左右對照」：收起來是五張直卡，點開後左藍右粉各一首歌，中間比分數和雷達圖。雷達圖只負責顯示，不能點。
 // 打開之後五個指標的選單有兩種排法（MENUS），其他部分共用。挑定一種之後，把另一種從 MENUS 刪掉就好
 {
-const WIDE = '(min-width:900px) and (min-aspect-ratio:1/1)', STAY = '(min-width:600px) and (min-height:640px)', MS = 360;
+const WIDE = '(min-width:900px) and (min-aspect-ratio:1/1)', STAY = '(min-width:600px) and (min-height:640px)', GROW = 360, {MS, SPRING} = noteArt; // GROW 是對照展開的時間，MS 是卡片縮成標籤的時間
 const BASE = `
 /* --W 內容寬、--b 標籤高、--H 對照的高、--u 中間那一欄的寬、--n 分數的字級、--d 圓盤直徑、--key 按鈕高、--s 游標移上去時往外長多少
    --clear 是底下留給 demo 切換列的高度，正式站改成 24px
@@ -27,12 +27,12 @@ const BASE = `
 
 .d-duel .panel[hidden]{display:none}
 .d-duel .is-open h2{position:absolute;clip-path:inset(50%)} /* 看得到的標題換成問句，這個留給報讀軟體 */
-.d-duel .is-open .tabs{--b:clamp(48px,8.4vw,60px);--pad:16px;--g:6px;--s:3px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.d-duel .is-open .tabs{--bw:calc((var(--W) - 4*var(--g))/5);--b:clamp(48px,var(--bw)/2.5,60px);--pad:16px;--g:6px;--s:3px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .d-duel .is-open .card:not(:first-child){--fl:0px}
 .d-duel .is-open .card:not(:last-child){--fr:0px}
 .d-duel .is-open .tag{font-size:calc(var(--b)*.4)}
-.d-duel .is-open .pic{right:calc(var(--s) + 14px);top:calc(var(--s) + 6px);width:calc(var(--b) - 12px)} /* 標籤上的 note 縮小到整組放得下，不切掉 */
-.d-duel .is-open .card:last-child .pic{clip-path:inset(-9px -20px 0 -99px)} /* 刷鍵還有一顆在圖外面等著滑進來，靜止時不要露出一角 */
+.d-duel .is-open .pic{--k:1.28;right:calc(var(--s) - max(0px,var(--pad) + var(--b)*(1 + var(--k)) - var(--bw)))} /* 圖案和收著的卡片一樣大，會碰到字的時候往右讓。--k 是最左邊那顆離右緣多遠 */
+.d-duel .is-open .card:first-child .pic{--k:1.52}
 
 /* 不到 750px 寬放不下五格：標籤維持電腦版的長方形，排成一排左右滑，底下一條滑動條。
    一格的寬度算成剛好看得到 --see 格半，露出來的半格就是在說後面還有 */
@@ -161,21 +161,37 @@ const BASE = `
 .d-duel .card{view-transition-name:var(--vt);view-transition-class:duel-card}
 .d-duel .stage{view-transition-name:duel-stage}
 #about{view-transition-name:duel-next}
-::view-transition-group(.duel-card),::view-transition-group(duel-stage),::view-transition-group(duel-next){animation-duration:${MS}ms}
+::view-transition-group(.duel-card),::view-transition-group(duel-stage),::view-transition-group(duel-next){animation-duration:${GROW}ms}
 ::view-transition-group(.duel-card){z-index:2}::view-transition-group(duel-stage){z-index:1}
-::view-transition-image-pair(.duel-card){overflow:clip;border-radius:var(--r);background:var(--main);animation:duel-bg ${MS}ms cubic-bezier(.6,0,1,.6) both}
+::view-transition-image-pair(.duel-card){overflow:clip;border-radius:var(--r);background:var(--main);animation:duel-bg ${GROW}ms cubic-bezier(.6,0,1,.6) both}
 @keyframes duel-bg{to{background:transparent}}
 ::view-transition-old(.duel-card),::view-transition-new(.duel-card){height:auto;mix-blend-mode:normal}
 ::view-transition-old(.duel-card){animation:duel-out .16s both}
 ::view-transition-new(.duel-card){animation:duel-out .2s .14s reverse both}
 @keyframes duel-out{to{opacity:0}}
-::view-transition-new(duel-stage):only-child{animation:duel-grow ${MS}ms cubic-bezier(.2,.8,.2,1) both}
+::view-transition-new(duel-stage):only-child{animation:duel-grow ${GROW}ms cubic-bezier(.2,.8,.2,1) both}
 ::view-transition-old(duel-stage):only-child{animation:duel-grow .22s cubic-bezier(.4,0,.8,.2) reverse both}
 @keyframes duel-grow{from{clip-path:inset(0 var(--duel-r,40%) 60% var(--duel-l,40%) round 16px)}to{clip-path:inset(0 round 16px)}}
+/* 選單A 縮成標籤的樣子和設計 1 切換卡片同一種：框真的在改變寬高，note 和名稱一路跟著滑到新位置，中間不會變成空的框；
+   框外那圈白讓交錯的卡片之間永遠隔著一條縫。看不懂 view-transition-group 的瀏覽器用上面淡出淡入的 */
+@supports(view-transition-group:contain){
+  .m-duel .card{view-transition-class:duel-box;view-transition-group:contain}
+  .m-duel .pic{view-transition-name:var(--art);view-transition-class:duel-in duel-art}
+  .m-duel .tag{view-transition-name:var(--txt);view-transition-class:duel-in duel-txt}
+}
+::view-transition-group(.duel-box),::view-transition-group(.duel-in){animation-duration:${MS}ms;animation-timing-function:${SPRING}}
+::view-transition-group(.duel-box){z-index:2;border-radius:var(--r);box-shadow:0 0 0 8px var(--next)}
+::view-transition-image-pair(.duel-box),::view-transition-group-children(.duel-box){overflow:clip;border-radius:var(--r)}
+::view-transition-old(.duel-box),::view-transition-new(.duel-box){width:100%;height:100%;mix-blend-mode:normal}
+::view-transition-old(.duel-box),::view-transition-new(.duel-art){animation:none;mix-blend-mode:normal}
+::view-transition-old(.duel-art){display:none}
+::view-transition-new(.duel-box),::view-transition-new(.duel-txt){animation:duel-show .12s ease-out both} /* 選到的那張由藍變黑，字也同時由黑變白 */
+::view-transition-old(.duel-txt){animation:duel-out .12s ease-out both}
+@keyframes duel-show{from{opacity:0}}
 /* 標籤排成左右滑的時候，過場也要切在同一條線上，兩側才不會多露出一截再縮回去 */
 @media(max-width:749.9px){@supports(view-transition-group:contain){
   .d-duel .tabs{view-transition-name:duel-tabs;view-transition-group:contain}
-  ::view-transition-group(duel-tabs){z-index:2;animation-duration:${MS}ms}
+  ::view-transition-group(duel-tabs){z-index:2;animation-duration:${MS}ms;animation-timing-function:${SPRING}}
   ::view-transition-image-pair(duel-tabs){display:none}
   ::view-transition-group-children(duel-tabs){overflow:clip;overflow-clip-margin:4px}
 }}
@@ -185,7 +201,7 @@ const BASE = `
 /* ---------- 兩種選單 ---------- */
 // css 只管打開之後、寬畫面的排法；form 是那時卡片上用哪一種 note 圖；fade 是換指標時要不要用整頁過場
 const MENUS = [
-  {id: 'duel', name: '選單A 上排標籤', form: 'square', css: `
+  {id: 'duel', name: '選單A 上排標籤', form: 'wide', css: `
 .m-duel{--m:clamp(52px,7.6svh,84px)}
 .m-duel .is-open .tabs{--b:var(--m);--g:12px;--s:5px;--pad:18px}`},
 
@@ -226,7 +242,7 @@ for (const M of MENUS) DETAIL.add({
     const side = c => `<div class="${c} side"><div class="hold"><div class="screen">${html.pads}<video width="720" height="720" muted loop playsinline preload="none"></video></div><p class="song"><b lang="ja"></b><small><span></span><i></i></small></p></div></div>`;
     const ring = k => metrics.map((_, i) => corner(i, 100 * k).join()).join(' ');
     root.innerHTML = `<div class="in"><h2>五個指標</h2><div class="shell">
-      <div class="strip"><div class="tabs">${metrics.map((m, i) => `<button class="card note-host" type="button" style="--vt:duel-card-${i}" aria-controls="duel-panel"><span class="face"><span class="pic"></span><span class="tag">${m.name}</span></span></button>`).join('')}</div><div class="rail" aria-hidden="true"><i></i></div></div>
+      <div class="strip"><div class="tabs">${metrics.map((m, i) => `<button class="card note-host" type="button" style="--vt:duel-card-${i};--art:duel-art-${i};--txt:duel-txt-${i}" aria-controls="duel-panel"><span class="face"><span class="pic"></span><span class="tag">${m.name}</span></span></button>`).join('')}</div><div class="rail" aria-hidden="true"><i></i></div></div>
       <div class="panel" id="duel-panel" role="region" hidden>
         <div class="ask"><h3></h3><button class="btn alt sm close" type="button" aria-label="回到五個指標"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
         <div class="stage">
@@ -244,9 +260,10 @@ for (const M of MENUS) DETAIL.add({
     const wrap = q('.in'), cards = all('.card'), levels = all('.lv button'), panel = q('.panel'), wide = matchMedia(WIDE), pause = q('.pause');
     const clips = {a: player(q('.a video'), pause), b: player(q('.b video'))};
     let now = {i: -1, k: 0}, pair = {};
-    const paint = open => cards.forEach((c, i) => {
-      const form = open ? wide.matches ? M.form : 'square' : wide.matches ? 'tall' : 'wide', pic = c.querySelector('.pic'); if (pic.dataset.form === form) return;
+    const paint = (open, fly) => cards.forEach((c, i) => {
+      const form = wide.matches ? open ? M.form : 'tall' : 'wide', pic = c.querySelector('.pic'), old = pic.firstChild; if (pic.dataset.form === form) return;
       pic.dataset.form = form; pic.innerHTML = art(i, form).replaceAll('x="-500" y="-500" width="2000" height="2000"', 'x="-60" y="-60" width="500" height="340"');
+      if (fly) art.glide(old, pic.firstChild); // 直卡和標籤的排法不同，每一顆從舊位置滑過去
     });
     // 已經打開時換指標：只換內容，不做整頁過場；等級留著。再點一次同一個就回到目錄
     const pick = i => i === now.i ? go({i: -1}) : go({i, k: now.k}, {fade: now.i < 0 || !!M.fade && wide.matches});
@@ -288,7 +305,7 @@ for (const M of MENUS) DETAIL.add({
       },
       show({i, k}, was) {
         const open = i >= 0, old = pair, first = now.i < 0; now = {i, k};
-        wrap.classList.toggle('is-open', open); panel.hidden = !open; paint(open); span();
+        wrap.classList.toggle('is-open', open); panel.hidden = !open; paint(open, was && !calm.matches); span();
         cards.forEach((c, j) => { c.setAttribute('aria-expanded', j === i); });
         if (!open) { pair = {}; if (was?.i >= 0) root.parentNode.scrollIntoView({behavior: 'instant'}); return; }
         wrap.style.setProperty('--cols', [0, 1, 2, 3, 4].map(j => j === i ? 'minmax(0,1fr)' : 'var(--sp)').join(' ')); wrap.style.setProperty('--at', i + 1);

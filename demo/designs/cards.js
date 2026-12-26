@@ -5,8 +5,7 @@
 const WIDE = '(min-width:800px) and (min-aspect-ratio:4/5)', SHORT = WIDE + ' and (max-height:560px)';
 // 電腦視窗不夠寬：橫條放右邊會把大面板擠得太窄，改放到面板上面
 const MID = WIDE + ' and (max-width:1199.9px) and (min-height:560.1px)';
-const MS = 280, LINEAR = 'linear(0,.064,.207,.374,.535,.674,.786,.869,.929,.968,.993,1.007,1.013,1.015,1.014,1.012,1.01,1.007,1)';
-const SPRING = CSS.supports('transition-timing-function', LINEAR) ? LINEAR : 'cubic-bezier(.3,1.2,.4,1)'; // 看不懂 linear() 的瀏覽器（Safari 17.1 以前）用相近的曲線
+const {MS, SPRING} = noteArt;
 DETAIL.add({
   id: 'cards', name: '大卡展開', bg: '#fff',
   css: `
@@ -258,25 +257,6 @@ DETAIL.add({
       // 遮罩原本的範圍放大後有五千像素見方，過場時每張圖是獨立圖層，光畫它就讓動畫晚起步；縮到面板看得到的大小就夠
       pic.innerHTML = art(i, form).replaceAll('x="-500" y="-500" width="2000" height="2000"', 'x="-60" y="-60" width="500" height="340"');
     }
-    // 直卡和橫條的 note 排法不同：讓每一顆從舊位置滑到新位置，圓的一路是圓的
-    const css = t => t.replace(/e\((\S+) (\S+)\)/, 'e($1px,$2px)').replace(/(rotate\([^)]+)/, '$1deg');
-    function glide(a, b) {
-      const k = a.dataset.form === 'tall' ? 19 / 15 : 15 / 19; // art.js 裡 tap 的半徑：直的 19、橫的 15
-      const t = {id: 'glide', duration: MS, easing: SPRING}, all = (svg, s) => [...svg.querySelectorAll(s)], at = e => e.getAttribute('transform');
-      const line = e => ({d: `path("${e.getAttribute('d')}")`});
-      for (const s of new Set(['mask path', ...all(b, '[data-p]').map(e => `[data-p="${e.dataset.p}"]`)])) {
-        const from = all(a, s), to = all(b, s), n = Math.max(from.length, to.length), used = new Set();
-        for (let j = 0; j < n; j++) {
-          const [o, e] = [from, to].map(l => l[Math.round(j * (l.length - 1) / Math.max(1, n - 1))]), twin = used.has(e) && e.cloneNode();
-          used.add(e);
-          // 直的圖箭頭比較多：多出來的用替身滑到同一個位置疊起來，才不會第一格就少幾個
-          if (twin) { twin.removeAttribute('data-p'); e.before(twin); twin.animate({transform: [css(at(o)), css(at(e))]}, t).finished.catch(() => {}).then(() => twin.remove()); }
-          else if (at(e)) e.animate({transform: [css(at(o)), css(at(e))]}, t);
-          else if (e.hasAttribute('d')) e.animate([{...line(o), strokeWidth: o.getAttribute('stroke-width')}, line(e)], t); // 結尾不寫粗細，才會接回正在播的動作
-          else e.parentNode.animate({transform: [css(at(o.parentNode)) + `scale(${k})`, css(at(e.parentNode)) + 'scale(1)']}, t);
-        }
-      }
-    }
     const seen = j => bars[j].querySelector('.art');
     const top = e => e.getBoundingClientRect().top, place = (e, y) => scrollBy({top: top(e) - y, behavior: 'instant'});
     const under = gap => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--eave')) + gap; // 頁首下面再空多少
@@ -376,7 +356,7 @@ DETAIL.add({
           if (fly) wait = setTimeout(play, MS + 80); else play();
         }
         if (!fresh) return;
-        if (fly) from.forEach((a, j) => { const b = seen(j); if (a.dataset.form !== b.dataset.form) glide(a, b); });
+        if (fly) from.forEach((a, j) => { const b = seen(j); if (a.dataset.form !== b.dataset.form) art.glide(a, b); });
         if (open) slide(i, last < 0 ? 'instant' : 'smooth');
         // 直式：展開的那張移到頁首下面；收起時留在原位，已經捲過頭的拉回頁首下面，五張卡才看得到
         // 橫條在上面的排法：打開就把整區推到頁首下面，選單和面板剛好一個畫面看完
