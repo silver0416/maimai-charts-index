@@ -1,5 +1,6 @@
 // 頁首的選單：捲到哪裡，方塊就填到哪裡，星星走在最前面。長相在 index.html 的「頁首」那一段，這裡只管怎麼動。
-// ・一次只有一種顏色：讀「五個指標」時整條是主色，捲到「專案介紹」換成粉色。換段時舊的方塊先收乾淨，底色和星星才換，新的才掃出來
+// ・一次只有一種顏色：讀「五個指標」時整條是主色，捲到「專案介紹」換成粉色。換段時舊的方塊先收乾淨，底色和星星才換，新的才掃出來。
+//   手機版的大卡兩色輪流，換到輔色那張時選單也照這個方式跟著換（DETAIL.lane() 的 tone）。它的大卡是滿版的，選單就一路維持滿版，不用換寬度（keep）
 // ・寬度跟著底下那一塊內容（DETAIL.lane()，沒有的話就是網頁的內容寬）：大卡打開時和大卡一樣寬，大卡捲走後換成「專案介紹」的寬
 // ・一捲動就往上貼齊畫面最上緣，和底下的卡片之間隔著一條頁面底色
 // ・手機窄，比電腦少一點東西：底色只有一種，方塊只有左右兩道階梯，名稱一直整個在實色上
@@ -55,25 +56,26 @@ function glide(n, to, dt, s) {
   return to + lag[n];
 }
 
-let seg = 0, shown = -1, since = 0;               // 捲到哪一段；選單上是哪一段，什麼時候換的
+let seg = 0, shown = -1, since = 0;               // 捲到哪一段；選單該是哪一種（0、1 是「五個指標」的主色、輔色，2 是「專案介紹」），什麼時候換的
 let tone = -1, flood = 0, gone = 0, left_ = false; // 現在是哪一段的顏色；新的掃到哪、舊的收到哪；還有沒有方塊在動
 let out = 0, spread = 0, turn = 0, box, slip = [0, 0]; // 卡片捲走了沒、寬度換過去多少、上次換方向的位置；上一格的寬度、還差多少
 let full, lid, card, pop = 1, bounce = 0, hot = -1, glow = 0, aim = [0, 0], L = [0, 0], stop = 0, W = 0, dirty = true;
 function step(dt) {
-  if (!header.offsetHeight) return false; // 設計「手機版」在手機上不用頁首
+  if (!header.offsetHeight) return false; // 設計「手機版」橫拿時不用頁首
   if (!U) fit();
   // 位置每一格都用量的：開合卡片、換設計、字體載入完、改視窗大小，都不用另外處理
-  const m = metrics.getBoundingClientRect(), col = column.getBoundingClientRect(), lane = DETAIL.lane?.(), cards = lane?.cards, to = lane?.box.width ? lane.box : col;
+  const m = metrics.getBoundingClientRect(), col = column.getBoundingClientRect(), lane = DETAIL.lane?.(), cards = lane?.cards, to = lane?.box.width ? lane.box : col, rim = lane?.keep ? to : col;
   const s = air + high + SEAM - m.top; // 從「五個指標」停好的位置往下捲了多少
   // 什麼時候算「專案介紹」：前一段的卡片整個捲到選單後面，畫面上只剩一種顏色的時候（右邊還有一欄卡片露在外面時，等它也捲走）。#about 的最小高度保證捲得到那裡，後面的上限只是以防萬一
   const foot = cards ? cards.at(-1).bottom : m.bottom, end = Math.max(2, s + page.scrollHeight - innerHeight - scrollY), line = clamp(s + foot - (lane?.beside ? 0 : high + SEAM), 1, Math.max(1, end - 40));
   seg = s > line ? 1 : s < line - 16 ? 0 : seg; // 往回捲超過 16px 才換回第一段，停在交界上時才不會換來換去
   // 換過一次之後，至少隔半秒才再換：在交界附近快速來回捲時，整條選單才不會一直閃（一秒閃超過 3 次，對光敏感的人有危險）
-  if (shown < 0 || seg !== shown && (calm.matches || last - since > 500)) {
-    shown = seg; since = last; dirty = true; nav.classList.toggle('late', !!seg);
-    links.forEach((l, n) => n === seg ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
+  const want = seg ? 2 : lane?.tone ? 1 : 0;
+  if (shown < 0 || want !== shown && (calm.matches || last - since > 500)) {
+    shown = want; since = last; dirty = true; nav.classList.toggle('late', want > 1);
+    links.forEach((l, n) => n === want >> 1 ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
   }
-  const i = shown, p = i ? clamp((s - line) / (end - line)) : clamp(s / line), up = clamp(s, 0, air);
+  const i = shown >> 1, p = i ? clamp((s - line) / (end - line)) : clamp(s / line), up = clamp(s, 0, air), flat = air ? up / air : 1; // 有的設計把選單直接貼在最上緣（air 是 0）
 
   // 寬度：卡片整個捲走以後，一口氣換成「專案介紹」的寬；往回捲、卡片快回來之前先換好，最後 4px 直接跟著捲動，才不會蓋到右邊那一欄。
   // 換方向要捲超過 24px 才算，停在交界附近時不會一直伸縮。開合卡片、換設計時，差的那一段自己補過去；改視窗大小就直接跟上
@@ -82,18 +84,18 @@ function step(dt) {
   else { turn = Math.min(turn, s); if (past >= 4 && (past > 68 || s > turn + 24)) { out = 1; turn = s; } }
   if (box && box.view === view && !calm.matches) slip = [(box.left - to.left) * (1 - spread), (box.width - to.width) * (1 - spread)].map((v, n) => { v = (v + slip[n]) * Math.exp(-14 * dt); return Math.abs(v) < .4 ? 0 : v; }); else slip = [0, 0];
   box = {view, left: to.left, width: to.width}; spread = Math.min(near(spread, out, out ? 14 : 30, dt), clamp(past / 4));
-  let width = lerp(to.width, col.width, spread) + slip[1], x0 = lerp(to.left, col.left, spread) + slip[0];
+  let width = lerp(to.width, rim.width, spread) + slip[1], x0 = lerp(to.left, rim.left, spread) + slip[0];
   if (ph) { const l = Math.floor(x0 + .02); width = Math.ceil(x0 + width - .02) - l; x0 = l; } // 手機的卡片寬常常不是整數，選單往外取整，底下的卡片才不會從旁邊露出一條邊
   if (Math.abs(width - W) > .04 || dirty) { W = width; slab.style.width = W.toFixed(2) + 'px'; dirty = true; }
-  slab.style.left = x0.toFixed(2) + 'px';
+  slab.style.left = x0.toFixed(2) + 'px'; if (ph) header.style.setProperty('--full', clamp(1 - x0 / 16).toFixed(2)); // 滿版時是 1：左右的留白多一點，和卡片裡的字對齊
   if (dirty) { L = names.map(left); stop = left(disc); dirty = false; }
 
   // 顏色：換段時，舊的跟著名稱滑動的方向收走，收乾淨才換底色，新的再從名稱（或 logo）旁邊掃出來。鮮豔的藍和粉同時出現，看久了眼睛會不舒服
-  const cap = W / U + 8, recolor = () => { tone = i; nav.classList.toggle('pink', !!i); };
-  if (tone < 0 || calm.matches) { if (tone !== i) recolor(); flood = cap; gone = 0; }
-  else if (tone !== i) { gone = Math.min(1, gone + dt / .12); if (gone === 1 && !left_) { recolor(); flood = gone = 0; } }
+  const cap = W / U + 8, recolor = () => { tone = shown; nav.classList.toggle('sub', tone === 1); nav.classList.toggle('pink', tone > 1); };
+  if (tone < 0 || calm.matches) { if (tone !== shown) recolor(); flood = cap; gone = 0; }
+  else if (tone !== shown) { gone = Math.min(1, gone + dt / .12); if (gone === 1 && !left_) { recolor(); flood = gone = 0; } }
   else { flood = gone ? cap : Math.min(flood + dt * W / U / .26, cap); gone = 0; }
-  if (tone === i) X = (L[i] - gut) % U; // 整片方塊挪到剛好離名稱 gut。換段時等舊的收乾淨才挪，看不出來
+  if (tone >> 1 === i) X = (L[i] - gut) % U; // 整片方塊挪到剛好離名稱 gut。換段時等舊的收乾淨才挪，看不出來
   A = seam(L[0]);
 
   // 星星：從名稱右邊出發，和名稱同一行，走到下一個名稱（或 Discord）前面。電腦上後面拖著階梯，手機上走在階梯上。full：捲到底，顏色流到最右邊，整條填滿就是讀完
@@ -105,9 +107,9 @@ function step(dt) {
 
   // 方塊：哪些格子要有
   const B = seam(x1), mine = slant(A), mid = i || !glow ? slant(B) : (c, r) => c + r < B, done = front(lerp(x - back, W + 4 * U, i ? full : 0), ph ? Math.ceil(((i ? x1 : L[0]) + wide[i] + 2 - X) / U) + 2 : 0);
-  const far = tone ? lerp(B, W / U + 4, gone) : Math.min(A + flood, lerp(B + 4, A, gone)), here = tone ? (c, r) => !mid(c, r) && c + r < B + flood && c + r >= far : (c, r) => !mine(c, r) && (ph || mid(c, r)) && c + r < far;
+  const late = tone > 1, far = late ? lerp(B, W / U + 4, gone) : Math.min(A + flood, lerp(B + 4, A, gone)), here = late ? (c, r) => !mid(c, r) && c + r < B + flood && c + r >= far : (c, r) => !mine(c, r) && (ph || mid(c, r)) && c + r < far;
   left_ = !ph && rest(here, dt, W); left_ = read((c, r) => here(c, r) && done(c, r), dt, W) || left_;
-  let busy = left_ || tone !== i || flood < cap;
+  let busy = left_ || tone !== shown || flood < cap;
   // 滑鼠指到另一段：那一塊一格一格翻成白色
   if (!ph) {
     const on = hot >= 0 && hot !== i && (mouse.matches && links[hot].matches(':hover') || links[hot].matches(':focus-visible'));
@@ -116,14 +118,14 @@ function step(dt) {
     busy = lit((c, r) => c + r >= aim[0] && c + r < Math.min(aim[1], lead), dt, W) || glow !== +on || busy;
   }
   // 換段時星星先縮掉，等名稱滑過去、顏色也換好了，再用新的顏色彈出來
-  const show = Math.abs(lag[1]) > (ph ? 40 : 120) || tone !== i ? 0 : 1;
+  const show = Math.abs(lag[1]) > (ph ? 40 : 120) || tone !== shown ? 0 : 1;
   if (calm.matches) pop = 1;
   else if (!show) { pop *= Math.exp(-45 * dt); bounce = 0; if (pop < .02) pop = 0; }
   else { bounce += ((1 - pop) * 420 - bounce * 24) * dt; pop += bounce * dt; if (Math.abs(1 - pop) < .004 && Math.abs(bounce) < .05) { pop = 1; bounce = 0; } }
-  star.style.transform = `translate(${x.toFixed(2)}px,${(ph ? 0 : 3 * up / air).toFixed(1)}px) rotate(${(calm.matches ? -.2 : (x - from) / R - .2).toFixed(4)}rad) scale(${pop.toFixed(3)})`;
+  star.style.transform = `translate(${x.toFixed(2)}px,${(ph ? 0 : 3 * flat).toFixed(1)}px) rotate(${(calm.matches ? -.2 : (x - from) / R - .2).toFixed(4)}rad) scale(${pop.toFixed(3)})`;
 
   // 往上貼齊畫面最上緣，上面兩個角跟著收平，像一張頂到最上面的卡片
-  slab.style.transform = `translateY(${-up}px)`; nav.style.setProperty('--rt', (16 * (1 - up / air)).toFixed(1) + 'px');
+  slab.style.transform = `translateY(${-up}px)`; nav.style.setProperty('--rt', (16 * (1 - flat)).toFixed(1) + 'px');
   // 那條縫：有卡片從底下經過才露出來。卡片和選單一樣寬時（ring），縫的下緣反過來挖成圓角，底下看起來就是另一張卡片；
   // 其他設計（.round）是選單外圍一圈底色。淺藍底的「專案介紹」不用，字直接從底下過
   let shut = lid; ring.classList.toggle('round', !cards);
@@ -134,7 +136,7 @@ function step(dt) {
     lid = near(n === card ? lid : undefined, shut, 26, dt); card = n;
     ring.style.cssText = `visibility:${r ? 'visible' : 'hidden'};transform:translateY(${((r - 1) * 24 + clamp(left + 7, 0, lid * 39)).toFixed(1)}px)`;
   } else ring.style.cssText = `inset:${(-SEAM * Math.min(clamp((high + 20 - m.top) / 12), clamp((m.bottom - high - 24) / 12))).toFixed(1)}px`;
-  return !!(seg !== i || busy || lag[0] || lag[1] || spread !== out || slip[0] || slip[1] || full !== f || pop !== show || lid !== shut);
+  return !!(want !== shown || busy || lag[0] || lag[1] || spread !== out || slip[0] || slip[1] || full !== f || pop !== show || lid !== shut);
 }
 
 let run = 0, last = 0;

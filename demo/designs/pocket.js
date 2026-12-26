@@ -1,4 +1,5 @@
-// 手機版提案：上面看、下面按。上方一整面顏色（粉紅、藍輪流）放名稱、影片和五邊圖，拇指碰得到的下方三分之一全是操作。
+// 手機版：上面看、下面按。上方是一張滿版的大卡（藍、粉輪流），由上到下是名稱、問句、五邊圖、影片，接著是換歌；拇指碰得到的地方全是操作。
+// 選單貼在最上緣，和大卡之間隔一條縫，顏色跟著大卡換。外圈、按鈕、五邊圖和電腦版的「左右對照」是同一套：白底、2px 黑框。
 // 切換的那一下：分頁列上的 note 飛上去變成主視覺，影片的圓盤滾進來，順路把新的顏色刷過去。
 {
 const PHONE = matchMedia('(max-width:820px),(max-height:500px)'); // 其他尺寸改成展示手機外框
@@ -15,31 +16,31 @@ function phone(root, api, move) {
         <div class="top"><h2></h2><h3></h3></div>
         <div class="big">${metrics.map((m, i) => `<i hidden>${art(i, 'square')}</i>`).join('')}</div>
         <div class="duo">
-          <canvas class="ghost" width="400" height="400" aria-hidden="true"></canvas>
-          <div class="disc"><video width="720" height="720" muted loop playsinline preload="none"></video></div>
-          <button class="pause" type="button"></button>${html.average}
           <div class="plot"><svg viewBox="-98 -103 196 187" role="img">
-            <polygon points="${ring(100)}" fill="#fff" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>
-            ${[0, 1, 2, 3, 4].map(j => `<path d="M0 0L${corner(j).join(' ')}" stroke="var(--line)" stroke-width="1.5"/>`).join('')}
-            <path class="shape" fill="var(--main-soft)" stroke="var(--main-line)" stroke-width="4" stroke-linejoin="round"/>
-            <polygon points="${ring(50)}" fill="none" stroke="var(--soft)" stroke-width="2.5" stroke-dasharray="6 5"/>
-          </svg>${metrics.map(m => `<p aria-hidden="true">${m.name} <b></b></p>`).join('')}</div>
+            <polygon class="rim" points="${ring(100)}"/>
+            ${[0, 1, 2, 3, 4].map(j => `<path class="spoke" d="M0 0L${corner(j).join(' ')}"/>`).join('')}
+            <path class="shape"/><polygon class="avg" points="${ring(50)}"/>
+          </svg>${metrics.map(m => `<p aria-hidden="true">${m.name}<b></b></p>`).join('')}</div>
+          ${html.average}
+          <div class="disc ghost" aria-hidden="true">${html.pads}<canvas width="400" height="400"></canvas></div>
+          <div class="disc">${html.pads}<video width="720" height="720" muted loop playsinline preload="none"></video></div>
+          <button class="pause" type="button"></button>
         </div></div>
       </div>
       <div class="sheet">
         <button class="grip" type="button" aria-label="說明"></button>
         <div class="song"><p></p><div class="chips" role="group" aria-label="示範曲">${'<button type="button"></button>'.repeat(3)}</div></div>
-        <div class="words">${metrics.map((m, i) => `<div><div class="gist"><p class="def">${m.def}</p><p>${m.high}</p></div><div class="story">${html.story(i)}</div></div>`).join('')}</div>
+        <div class="words">${metrics.map(m => `<p>${esc(m.tell)}</p>`).join('')}</div>
       </div>
     </div>`;
   const q = s => root.querySelector(s), kids = s => [...q(s).children], box = el => el.getBoundingClientRect();
-  const bar = q('.tabs'), panel = q('.panel'), stage = q('.stage'), sheet = q('.sheet'), big = q('.big'), wipe = q('.wipe'), disc = q('.disc'), ghost = q('.ghost'), video = q('video'), pause = q('.pause');
+  const bar = q('.tabs'), panel = q('.panel'), stage = q('.stage'), sheet = q('.sheet'), big = q('.big'), wipe = q('.wipe'), disc = q('.disc:not(.ghost)'), ghost = q('.ghost'), video = q('video'), pause = q('.pause');
   const tabs = kids('.tabs'), [orbs, flies] = ['.orb', '.fly'].map(s => [...root.querySelectorAll(s)]), bigs = kids('.big'), chips = kids('.chips'), words = kids('.words'), marks = [...root.querySelectorAll('.plot p')];
-  const clip = player(video, pause), pen = ghost.getContext('2d');
+  const clip = player(video, pause), pen = q('canvas').getContext('2d'), name = q('.song p');
   const posters = {}, poster = s => posters[s.clip] ??= Object.assign(new Image(), {src: `posters/${s.clip}.jpg`});
-  let at = {i: -1, k: 0}, held = 0, turn = 0, rolling = null, drawn = null, raf = 0, W, H, D;
-  // 盤面寬、高和圓盤直徑。先量完再改畫面：改到一半才量，瀏覽器會當場重排整頁，慢的手機每一下都會頓
-  const measure = () => { W = stage.clientWidth; H = stage.clientHeight; D = disc.offsetWidth; };
+  let at = {i: -1, k: 0}, held = 0, turn = 0, rolling = null, drawn = null, raf = 0, W, H, D, roof, fits;
+  // 盤面寬、高、圓盤直徑、選單佔掉的高度、歌名那一格一行放得下幾個字。先量完再改畫面：改到一半才量，瀏覽器會當場重排整頁，慢的手機每一下都會頓
+  const measure = () => { W = stage.clientWidth; H = stage.clientHeight; D = disc.offsetWidth; roof = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; fits = name.clientWidth / parseFloat(getComputedStyle(name).fontSize); };
   const song = () => metrics[at.i].songs[at.k];
   // 計算方式那五段掛上同一組 note，離開這個設計時還原
   const terms = [...document.querySelectorAll('#calc dt')], hero = document.getElementById('hero');
@@ -89,14 +90,12 @@ function phone(root, api, move) {
   /* ---------- 點 ---------- */
   // 只捲自己這一頁：用 scrollIntoView 的話，放在外框裡時會連外面那一頁一起捲走
   const glide = top => scrollTo({top: scrollY + top, behavior: calm.matches ? 'instant' : 'smooth'});
-  const pulled = () => box(root).top < -40; // 說明拉上來了
-  const face = () => pause.classList.toggle('off', pause.textContent === '播放');
-  bar.addEventListener('click', e => { const i = tabs.indexOf(e.target.closest('.tab')); if (i < 0) return; if (i !== at.i) return move({i}); art.play(bigs[i]); if (pulled()) glide(box(root).top); });
+  const gap = () => box(root).top - roof, pulled = () => gap() < -40; // 離停好的位置（選單正下方）還有多遠；說明拉上來了
+  bar.addEventListener('click', e => { const i = tabs.indexOf(e.target.closest('.tab')); if (i < 0) return; if (i !== at.i) return move({i}); art.play(bigs[i]); if (pulled()) glide(gap()); });
   bar.addEventListener('keydown', e => { const to = {ArrowRight: (at.i + 1) % 5, ArrowDown: (at.i + 1) % 5, ArrowLeft: (at.i + 4) % 5, ArrowUp: (at.i + 4) % 5, Home: 0, End: 4}[e.key]; if (to === undefined) return; e.preventDefault(); move({i: to}, 'replace'); tabs[to].focus({preventScroll: true}); });
   q('.chips').addEventListener('click', e => { const k = chips.indexOf(e.target.closest('button')); if (k >= 0) move({k}); });
-  pause.addEventListener('focus', () => { if (pause.matches(':focus-visible') && box(sheet).top < box(pause).bottom) glide(box(root).top); }); // 鍵盤移到暫停鈕，它卻被說明蓋住
-  const label = new MutationObserver(face); label.observe(pause, {childList: true}); face(); // 省電模式不准自動播時，共用的 player 會自己把字改成「播放」
-  for (const s of ['.grip', '.song p']) q(s).addEventListener('click', () => glide(pulled() ? box(root).top : Math.min(box(sheet).top, box(root).bottom - innerHeight)));
+  pause.addEventListener('focus', () => { if (pause.matches(':focus-visible') && box(sheet).top < box(pause).bottom) glide(gap()); }); // 鍵盤移到暫停鈕，它卻被說明蓋住
+  for (const s of ['.grip', '.song p']) q(s).addEventListener('click', () => { const up = Math.min(box(sheet).top - roof, box(root).bottom - innerHeight); glide(pulled() || up < 2 ? gap() : up); }); // 拉不上去了就放回去
 
   /* ---------- 左右滑：圓盤跟著手指滾 ---------- */
   let drag = null;
@@ -153,11 +152,12 @@ function phone(root, api, move) {
   const enter = new IntersectionObserver(es => { if (!es.at(-1).isIntersecting) return; enter.disconnect(); measure(); disc.removeAttribute('style'); come(W); morph(song().v); metrics.forEach(m => poster(m.songs[0])); }, {threshold: .45});
 
   return {
+    lane() { const b = box(root), {left, right, width, bottom} = b, top = box(stage).top; return {box: b, keep: true, beside: false, tone: at.i % 2, cards: [{left, right, width, top, bottom, height: bottom - top}]}; },
     show(state, was) {
       const i = Math.max(0, state.i), k = state.k, last = at; if (i === last.i && k === last.k) return;
       const m = metrics[i], s = m.songs[k], live = was && !calm.matches, dir = turn || Math.sign(i - last.i || k - last.k), x = offset();
       measure();
-      const b = box(big).bottom, soar = live && i !== last.i && b > 20 && box(sheet).top > b; // 主視覺被說明蓋住時不飛，免得從字上面掃過去
+      const b = box(big).bottom, soar = live && i !== last.i && b > roof + 20 && box(sheet).top > b; // 主視覺被說明蓋住時不飛，免得從字上面掃過去
       const trips = soar ? [route(i, true), route(last.i, false)] : [], coming = soar && beats(orbs[i]), going = soar && beats(bigs[last.i]);
       if (live) paint(video.readyState > 1 ? video : poster(song()));
       at = {i, k};
@@ -165,8 +165,9 @@ function phone(root, api, move) {
       tabs.forEach((t, j) => { t.setAttribute('aria-selected', j === i); t.tabIndex = j === i ? 0 : -1; });
       bigs.forEach((b, j) => { b.hidden = j !== i; b.classList.toggle('note-host', j === i); }); words.forEach((w, j) => { w.hidden = j !== i; });
       panel.setAttribute('aria-labelledby', tabs[i].id);
-      q('h2').textContent = m.name; q('h3').innerHTML = html.q(i);
-      q('.song p').innerHTML = `${esc(s.name.slice(0, -2))}<span>${esc(s.name.slice(-2))}</span> <small>${s.type} ${s.diff}</small>`; // 最後兩個字綁在一起，不會只剩一個字掉到下一行
+      q('h2').textContent = m.name; q('h3').innerHTML = html.q(i, 'ask');
+      name.innerHTML = `${esc(s.name.slice(0, -2))}<span>${esc(s.name.slice(-2))}</span> <small>${s.type} ${s.diff}</small>`; // 最後兩個字綁在一起，不會只剩一個字掉到下一行
+      name.classList.toggle('long', [...s.name].reduce((n, c) => n + (c > '\u2e80' ? 1 : .6), 0) > fits); // 歌名自己就要兩行時，類別接在第二行後面，不會變成三行
       chips.forEach((c, j) => { const y = m.songs[j]; c.textContent = y.lv; c.setAttribute('aria-label', `${y.lv} ${y.name} ${y.type} ${y.diff}`); c.setAttribute('aria-pressed', j === k); });
       marks.forEach((p, j) => { p.classList.toggle('on', j === i); p.lastChild.textContent = s.v[j].toFixed(1); });
       q('.plot svg').setAttribute('aria-label', metrics.map((y, j) => y.name + ' ' + s.v[j]).join('、'));
@@ -182,7 +183,7 @@ function phone(root, api, move) {
       follow(coming, [flies[i], bigs[i], ...coming.length ? [] : [orbs[i]]]); if (going.length) follow(going, [flies[last.i], orbs[last.i]]);
     },
     unmount() {
-      cancelAnimationFrame(raf); clip.destroy(); enter.disconnect(); label.disconnect();
+      cancelAnimationFrame(raf); clip.destroy(); enter.disconnect();
       hero.style.removeProperty('--next'); terms.forEach(t => { t.firstChild.remove(); t.parentNode.classList.remove('note-host'); });
     },
   };
@@ -205,10 +206,11 @@ const PAGE = ':root:has(.d-pocket)', UP = '@media(max-width:820px) and (orientat
 DETAIL.add({
   id: 'pocket', name: '手機版', bg: '#fff',
   css: `
-/* --clear 是底部要讓開多少：demo 的切換列佔 76px，正式站設成 0 就貼底 */
-${PAGE}{--clear:76px;--under:max(var(--clear),env(safe-area-inset-bottom,0px))}
+/* --clear 是底部要讓開多少：demo 的切換列佔 66px，正式站設成 0 就貼底 */
+${PAGE}{--clear:66px;--under:max(var(--clear),env(safe-area-inset-bottom,0px))}
 ${PAGE}:has(.d-pocket.framed){--clear:0px}
-.d-pocket{--bar:80px;--slot:50px;--text:100px;position:relative;display:flex;flex-direction:column;overflow-x:clip;background:var(--white)}
+.d-pocket{--bar:78px;--slot:48px;--row:74px;--text:152px;position:relative;display:flex;flex-direction:column;overflow-x:clip;background:var(--white)}
+@media(max-width:379.9px){.d-pocket{--text:178px}}
 /* 兩色輪流。不用會繼承的變數：那樣每換一次，底下幾百個 note 的零件都要跟著重算 */
 .d-pocket :is(.stage,.slot,.wipe){background:var(--main)}
 .d-pocket[data-tone="1"] :is(.stage,.slot),.d-pocket .wipe[data-tone="1"]{background:var(--sub)}
@@ -218,68 +220,77 @@ ${PAGE}:has(.d-pocket.framed){--clear:0px}
 .d-pocket i{font-style:normal}
 .d-pocket .art{width:100%;height:100%}
 
-/* 看的部分。高度用 svh：工具列收起來時盤面不動，多出來的高度露出下面的說明。
+/* 看的部分：貼著選單的一張大卡，上面兩個圓角是選單下面那條縫挖出來的（topbar.js）。高度用 svh：工具列收起來時盤面不動，多出來的高度露出下面的說明。
    手勢列也一樣：Safari 收起工具列才會露出它，那時高度夠用；App 裡的瀏覽器沒有工具列（lvh 等於 svh），它一直都在，才要扣掉。
-   --a 是下面還放得下定義和「分數高」（--text）時的高度；比盤面需要的 --m 還矮，就整段收到下面，不要切在一半 */
-.d-pocket .stage{--a:min(150vw,100svh - max(var(--clear),env(safe-area-inset-bottom,0px) - 100lvh + 100svh) - var(--bar) - 76px - var(--text));--m:min(102vw,480px);position:sticky;top:0;height:calc(24px + max(var(--a),min(var(--a) + var(--text),(var(--m) - var(--a)) * 999)));padding-bottom:24px;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+   --a 是下面還放得下整段說明（--text）時的高度；比盤面需要的 --m 還矮，就整段收到下面，不要切在一半。--row 是換歌那一列 */
+.d-pocket .stage{--a:min(150vw,100svh - var(--eave) - max(var(--clear),env(safe-area-inset-bottom,0px) - 100lvh + 100svh) - var(--bar) - var(--row) - var(--text));--m:min(104vw,500px);position:sticky;top:var(--eave);height:calc(24px + max(250px,var(--a),min(var(--a) + var(--text),(var(--m) - var(--a)) * 999)));padding-bottom:24px;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .d-pocket .wipe{position:absolute;inset:0;visibility:hidden}
 .d-pocket .fit{position:relative;height:100%;container:fit/size;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.d-pocket .top{padding:3.6cqh 4.3cqw 2cqh}
-.d-pocket h2{font-size:min(24.5cqw,19.4cqh);line-height:1}
-.d-pocket h3{margin-top:2.4cqh;font-size:min(6.2cqw,5.6cqh);line-height:1.28;text-wrap:wrap}
+.d-pocket .top{padding:3.4cqh 4.3cqw 1.8cqh}
+.d-pocket h2{font-size:min(23cqw,16.5cqh);line-height:1}
+.d-pocket h3{margin-top:2.2cqh;font-size:min(5.6cqw,5cqh);line-height:1.28;text-wrap:wrap}
 .d-pocket h3 .ph{display:block}
-.d-pocket h3 .ph:only-child{max-width:7.3em} /* 沒有逗號的三句，在第七個字後面斷都剛好是詞的邊界 */
-.d-pocket .big{position:absolute;right:-4cqw;top:-2.4cqh;width:min(42cqw,37cqh);aspect-ratio:1;border:3px solid var(--ink);border-radius:50%}
+.d-pocket .big{position:absolute;right:-3cqw;top:-2.4cqh;width:min(37cqw,34cqh);aspect-ratio:1;border:2px solid var(--ink);border-radius:50%}
 .d-pocket .big i{display:block;width:100%;height:100%;border-radius:50%;background:var(--white);overflow:hidden}
 .d-pocket .big i[hidden]{display:none}
 .d-pocket .duo{position:relative;container-type:size}
-/* 圓盤靠左上、五邊圖靠右下，錯開來放，兩個才能都比並排時大。
-   第三項是不碰到「刷鍵」標籤的上限：標籤和圓盤中心一樣高時最緊，盤面再高一點，標籤往下錯開，圓盤就能再大 */
-.d-pocket .duo>*{--d:min(42cqw + 15cqh,100cqh - 46px,max(58.9cqw - 31px,39cqw + 26cqh - 34px))}
-.d-pocket .disc,.d-pocket .ghost{position:absolute;left:1.6cqw;top:0;width:var(--d);height:var(--d);border:6px solid var(--ink);border-radius:50%;background:var(--ink);overflow:hidden}
-.d-pocket .ghost{visibility:hidden}
-.d-pocket .disc video{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.d-pocket .pause{position:absolute;left:2cqw;top:calc(var(--d) - 38px);width:44px;height:44px;padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--white);font-size:14px;color:transparent;cursor:pointer}
-.d-pocket .pause::before{content:"";position:absolute;inset:0;margin:auto;width:13px;height:15px;border:solid var(--ink);border-width:0 4px}
-.d-pocket .pause.off::before{left:3px;width:15px;height:18px;border:0;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
-.d-pocket .key{position:absolute;left:calc(2cqw + 45px);bottom:8px;display:block;width:9em;font-size:max(14px,2.2cqw);line-height:1.32;color:var(--ink)}
-.d-pocket .key::before{display:inline-block;width:1.85em;margin-right:.45em;vertical-align:.28em;border-color:var(--ink)}
-.d-pocket .plot{position:absolute;right:2cqw;bottom:max(28px,4.8cqw);width:min(max(43.6cqw,20cqw + 26cqh),100cqh - 62px)}
-.d-pocket .plot p{position:absolute;width:max-content;translate:-50% -100%;display:grid;justify-items:center;padding:.2em .42em;border-radius:10px;font:var(--bold) max(14.5px,2.4cqw)/1.15 var(--head);white-space:nowrap}
-.d-pocket .plot b{font:var(--numw) 1.24em/1 var(--num)}
+/* 五邊圖靠左、圓盤靠右下，錯開來放，兩個才能都比並排時大；說明虛線的那一行在五邊圖下面。
+   --f 是角上的字；--w 五邊圖的寬，--tall 是照高度最多能多寬，比 --wide 還寬的部分只長三成，剩下的高度把五邊圖往上抬，躲開圓盤；--d 是圓盤連外圈的直徑 */
+.d-pocket .duo>*{--f:max(14px,min(15px,4cqw),2.5cqw);--wide:47cqw;--tall:calc((100cqh - 4.1*var(--f) - 30px)/.954);--w:min(var(--tall),var(--wide) + (var(--tall) - var(--wide))*.3);--d:min(50cqw,100cqh - 32px)}
+.d-pocket .plot{--x:max(1.8cqw,(98.4cqw - var(--d) - var(--w))/2);position:absolute;z-index:1;left:var(--x);bottom:calc(2.05*var(--f) + 30px + (var(--tall) - var(--w))*.954);width:var(--w)}
+.d-pocket .plot svg{overflow:visible}
+.d-pocket .plot svg *{vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.d-pocket .rim{fill:var(--white);stroke:var(--ink);stroke-width:2}
+.d-pocket .spoke{stroke:var(--line);stroke-width:1.5}
+.d-pocket .shape{fill:var(--main-soft);stroke:var(--main-line);stroke-width:4}
+.d-pocket[data-tone="1"] .shape{fill:var(--sub-soft);stroke:var(--sub-line)}
+.d-pocket .avg{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5}
+/* 角上只寫名稱，分數只放現在這個指標的 */
+.d-pocket .plot p{position:absolute;display:flex;align-items:center;gap:0 .3em;width:max-content;translate:-50% -100%;padding:.12em .5em;border-radius:.8em;font:var(--bold) var(--f)/1.25 var(--head);white-space:nowrap}
+.d-pocket .plot b{display:none;font:var(--numw) 1.45em/1.15 var(--num)}
 .d-pocket .plot .on{background:var(--ink);color:#fff}
-.d-pocket .plot p:nth-of-type(1){left:50%;top:1%}
-.d-pocket .plot p:nth-of-type(2){left:86%;top:21%}
-.d-pocket .plot p:nth-of-type(5){left:14%;top:21%}
-.d-pocket .plot p:nth-of-type(3),.d-pocket .plot p:nth-of-type(4){top:100%;translate:-50% 0;grid-auto-flow:column;gap:4px;align-items:baseline}
-.d-pocket .plot p:nth-of-type(3){left:77%}
-.d-pocket .plot p:nth-of-type(4){left:min(23%,77% - 76px)} /* 圖很小時兩個標籤至少隔 76px */
+.d-pocket .plot .on b{display:block}
+.d-pocket .plot p:nth-of-type(1){left:50%;top:0}
+/* 圖小的時候，五個標籤往外推開（em 那一項），才不會互相蓋到 */
+.d-pocket .plot p:nth-of-type(2){left:max(87%,50% + 3.5em);top:max(20%,1.7em);flex-direction:column}
+.d-pocket .plot p:nth-of-type(5){left:max(min(max(13%,1.9em),50% - 3.5em),1.95em - var(--x));top:max(20%,1.7em);flex-direction:column}
+.d-pocket .plot p:nth-of-type(3){left:max(78%,50% + 2.1em);top:100%;translate:-50% 0}
+.d-pocket .plot p:nth-of-type(4){left:min(22%,50% - 2.1em);top:100%;translate:-50% 0}
+.d-pocket .plot p:nth-of-type(3).on{left:min(max(78%,22% + 4.7em),98.4cqw - var(--d) - var(--x) - 3.2em - 8px)} /* 後面那項：離圓盤至少 8px */
+.d-pocket .plot p:nth-of-type(4).on{left:max(min(max(22%,3.2em),78% - 4.7em),3.3em - var(--x))}
+.d-pocket .key{position:absolute;z-index:1;left:4.3cqw;bottom:6px;gap:6px;font-size:14px;line-height:20px;color:var(--ink);white-space:nowrap}
+.d-pocket .key::before{width:26px;border-top-width:2px;border-color:var(--ink)}
+.d-pocket .disc{position:absolute;right:1.6cqw;bottom:28px;width:var(--d);height:var(--d)}
+.d-pocket .disc>*{position:absolute;inset:4.13%;width:91.74%;height:91.74%;border-radius:50%} /* 盤面是連外圈直徑的 1/1.09 */
+.d-pocket .disc :is(video,canvas){padding:2.4%;background:var(--ink);object-fit:cover}
+.d-pocket .ghost{visibility:hidden}
+.d-pocket .pause{position:absolute;z-index:1;right:1.6cqw;bottom:16px;width:44px;height:44px;border:2px solid var(--ink);border-radius:50%;background:var(--white);cursor:pointer}
+
+/* 高度很少的時候（小手機、工具列又都在），問句排成一行，把高度留給圖 */
+@container fit (max-height:335px) and (max-width:500px){.d-pocket h3{font-size:min(17px,4.7cqw)}.d-pocket h3 .ph{display:inline}.d-pocket .big{width:26cqh}}
 
 /* 按的部分 */
-.d-pocket .sheet{position:relative;z-index:1;margin-top:-24px;padding:0 16px 28px;border-top:2px solid var(--ink);border-radius:24px 24px 0 0;background:var(--white);touch-action:pan-y pinch-zoom}
+.d-pocket .sheet{position:relative;z-index:1;margin-top:-24px;padding:0 16px 28px;border-radius:var(--r) var(--r) 0 0;background:var(--white);touch-action:pan-y pinch-zoom}
 /* 把手整塊有 44px 高，墊在歌名那一列底下 */
 .d-pocket .grip{position:relative;display:block;width:100%;height:44px;margin-bottom:-32px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer}
-.d-pocket .grip::before{content:"";position:absolute;left:calc(50% - 18px);top:3px;width:36px;border-top:4px solid var(--line);border-radius:4px}
+.d-pocket .grip::before{content:"";position:absolute;left:calc(50% - 18px);top:6px;width:36px;border-top:4px solid var(--line);border-radius:4px}
 .d-pocket .grip:focus-visible{outline:0}
 .d-pocket .grip:focus-visible::before{border-color:var(--ink);outline:3px solid var(--ink);outline-offset:3px}
 .d-pocket :is(.song,.words){position:relative;pointer-events:none}
 .d-pocket :is(.song p,.chips,.words p){pointer-events:auto}
-.d-pocket .song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;height:62px}
-.d-pocket .song p{font-family:var(--font);font-weight:var(--bold);font-size:16px;line-height:1.2;line-break:strict}
+.d-pocket .song{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;height:calc(var(--row) - 12px)}
+.d-pocket .song p{font-family:var(--font);font-weight:var(--bold);font-size:16px;line-height:1.25;line-break:strict}
 .d-pocket .song :is(span,small){white-space:nowrap}
-.d-pocket .song small{display:block;font-weight:var(--w);font-size:14px;line-height:1.3;color:var(--soft)}
+.d-pocket .song small{font-weight:var(--w);font-size:14px;color:var(--soft)}
+.d-pocket .song p:not(.long) small{display:block}
+@media(max-width:359.9px){.d-pocket .song p{font-size:14px;line-height:1.2}.d-pocket .song small{font-size:13px}} /* 歌名要三行時也放得下 */
 .d-pocket .chips{display:flex;gap:6px}
-.d-pocket .chips button{flex:none;width:clamp(44px,13.4vw,52px);height:48px;padding:0;border:0;border-radius:12px;background:var(--tint-2);color:var(--ink);font:var(--numw) 19px/1 var(--num);cursor:pointer}
+.d-pocket .chips button{flex:none;width:clamp(46px,13.4vw,54px);height:44px;padding:0;border:2px solid var(--ink);border-radius:99px;background:var(--white);color:var(--ink);font:var(--numw) 19px/1 var(--num);cursor:pointer}
 .d-pocket .chips [aria-pressed=true]{background:var(--ink);color:#fff}
-.d-pocket .chips button:active{transform:scale(.9)}
+.d-pocket .chips button:active{transform:scale(.92)}
 .d-pocket .words{display:grid}
-.d-pocket .words>div{grid-area:1/1}
-.d-pocket .words>[hidden]{display:block;visibility:hidden} /* 五份疊在同一格，換指標時長度不變，分頁列才不會跳 */
-.d-pocket .words p{text-wrap:pretty}
-.d-pocket .gist{min-height:calc(var(--text) - 6px);padding-top:6px}
-.d-pocket .words .def{margin-bottom:6px;font-size:18px;line-height:1.5;font-weight:var(--bold)}
-.d-pocket .story{margin-top:18px;padding-top:12px;border-top:2px solid var(--line);color:var(--soft)}
-.d-pocket .story p{margin-top:10px}
+.d-pocket .words p{grid-area:1/1;padding-top:6px;font-size:16px;line-height:1.7;text-wrap:pretty}
+.d-pocket .words [hidden]{display:block;visibility:hidden} /* 五段疊在同一格，換指標時長度不變，分頁列才不會跳 */
 
 .d-pocket .tabs{order:1;position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--bar) + var(--under));padding:0 4px;border-top:2px solid var(--line);background:var(--white);touch-action:pan-y}
 .d-pocket .tab{display:grid;justify-items:center;align-content:center;gap:4px;height:calc(var(--bar) - 2px);padding:0;border:0;border-radius:14px;background:none;color:var(--ink);font:var(--bold) 15px/1.3 var(--head);cursor:pointer}
@@ -293,69 +304,79 @@ ${PAGE}:has(.d-pocket.framed){--clear:0px}
 .d-pocket [aria-selected=true] .slot{box-shadow:0 0 0 2px var(--ink)}
 .d-pocket .tab span{padding:0 10px;border-radius:99px}
 .d-pocket [aria-selected=true] span{background:var(--ink);color:#fff}
-@media(hover:hover){.d-pocket .tab:not(.hit):hover .orb{transform:translateY(-8px) scale(1.16);@media(prefers-reduced-motion:reduce){transform:none}}.d-pocket .chips button:not([aria-pressed=true]):hover{background:var(--line)}}
+@media(hover:hover){.d-pocket .tab:not(.hit):hover .orb{transform:translateY(-8px) scale(1.16);@media(prefers-reduced-motion:reduce){transform:none}}.d-pocket :is(.pause,.chips button:not([aria-pressed=true])):hover{background:var(--tint-2)}}
+
+/* 矮的手機：分頁列和換歌那一列收緊一點，按鈕還是有 44px 高 */
+@media(max-width:599.9px) and (max-height:620px) and (orientation:portrait){.d-pocket{--bar:66px;--slot:38px;--row:64px}.d-pocket .tab{gap:2px;font-size:14px}}
 
 /* 直立的平板：整組放大，說明文字不拉到整個螢幕寬 */
 @media(min-width:600px) and (min-height:501px){
-  .d-pocket{--bar:112px;--slot:72px;--text:78px}
+  .d-pocket{--bar:112px;--slot:72px;--row:84px;--text:110px}
   .d-pocket .tab{gap:5px;font-size:19px}
   .d-pocket .pause{width:56px;height:56px}
-  .d-pocket .key{left:calc(2cqw + 68px);width:auto;white-space:nowrap}
+  .d-pocket .key{font-size:16px}
   .d-pocket .sheet{padding-inline:max(24px,50% - 340px)}
-  .d-pocket .chips{gap:10px}.d-pocket .chips button{width:88px;height:52px;font-size:22px}
+  .d-pocket .chips{gap:10px}.d-pocket .chips button{width:84px;height:52px;font-size:22px}
   .d-pocket .song p{font-size:19px}.d-pocket .song small{font-size:16px}
-  .d-pocket .words .def{font-size:22px}
+  .d-pocket .words p{font-size:18px}
 }
 
-/* 橫拿：分頁列改成右手邊直的一排，選歌在左手拇指的位置，盤面在中間 */
+/* 橫拿：分頁列改成右手邊直的一排，選歌在左手拇指的位置，五邊圖和圓盤在中間 */
 ${SIDE}{
   .d-pocket{--slot:min(46px,11.6svh);flex-direction:row;align-items:flex-start}
   .d-pocket .panel{flex:1}
   .d-pocket .tabs{top:0;width:calc(88px + env(safe-area-inset-right,0px));height:100svh;grid-template:repeat(5,minmax(0,1fr))/minmax(0,1fr);padding:4px env(safe-area-inset-right,0px) 4px 0;border:0;border-left:2px solid var(--line)}
   .d-pocket .tab{height:auto;scroll-margin:0}
-  .d-pocket .stage{position:relative;height:100svh;padding:0 0 28px env(safe-area-inset-left,0px)}
+  .d-pocket .stage{position:relative;top:0;height:100svh;padding:0 0 28px env(safe-area-inset-left,0px)}
   .d-pocket .fit{grid-template:minmax(0,1fr)/31% minmax(0,1fr)}
   .d-pocket .top{padding:5cqh 0 0 2.6cqw}
   .d-pocket h2{font-size:min(13.6cqw,27cqh)}
   .d-pocket h3{margin-top:3cqh;font-size:min(2.8cqw,6.4cqh)}
-  .d-pocket .big{right:-1.6cqw;top:-4cqh;width:33cqh}
-  .d-pocket .duo>*{--d:min(59cqw,100cqh - max(var(--clear) - 28px,0px) - 22px)}
-  .d-pocket .disc,.d-pocket .ghost{left:1.6cqw;top:12px}
-  .d-pocket .pause{left:1.6cqw;top:calc(var(--d) - 30px)}
-  .d-pocket .plot{right:4cqw;bottom:calc(36px + min(var(--clear),40px));width:min(33cqw,47cqh - min(var(--clear),40px)*.6)}
-  .d-pocket .key{left:auto;right:calc(33cqh - 3px);top:12px;bottom:auto}
-  @container fit (max-width:690px){.d-pocket .duo>*{--d:min(56.5cqw,100cqh - max(var(--clear) - 28px,0px) - 22px)}.d-pocket .big{width:26cqh}.d-pocket .plot{bottom:76px}.d-pocket .key{right:2.4cqw;top:auto;bottom:8px}}
+  .d-pocket .big{right:auto;left:45%;translate:-50% 0;top:-11cqh;width:32cqh}
+  .d-pocket .duo>*{--f:max(14.5px,4.2cqh);--d:min(59cqw,100cqh - max(var(--clear) - 28px,0px) - 18px);--w:min(35cqw,(65cqh - 2.05*var(--f) - 26px - min(var(--clear),44px))/.954)}
+  .d-pocket .plot{--x:calc(20.3cqw - var(--w)/2 + 8px);left:calc(var(--x) - 8px);bottom:calc(2.05*var(--f) + 32px + min(var(--clear),44px))}
+  .d-pocket .plot p:nth-of-type(3).on{left:max(78%,22% + 4.7em)}
+  .d-pocket .key{left:max(-6px,20.3cqw - 115px);bottom:calc(8px + min(var(--clear),44px))}
+  .d-pocket .duo>*{--y:calc((100cqh - max(var(--clear) - 28px,0px) - var(--d))/2)}
+  .d-pocket .disc{right:1cqw;top:var(--y);bottom:auto}
+  .d-pocket .pause{right:1cqw;bottom:auto;top:calc(var(--y) + var(--d) - 42px)}
   .d-pocket .sheet{margin-top:-28px;padding:0 16px 28px calc(16px + env(safe-area-inset-left,0px))}
   .d-pocket .song{position:absolute;left:calc(2vw + env(safe-area-inset-left,0px));bottom:calc(100% + 12px + min(var(--clear),36px));display:block;width:calc(31% - 2vw - 4px - env(safe-area-inset-left,0px)*.31);height:auto}
-  .d-pocket .song small{display:inline;color:var(--ink)}
-  .d-pocket .chips{margin-top:8px}
+  .d-pocket .song p small{display:inline;color:var(--ink)}
+  .d-pocket .chips{margin-top:8px}.d-pocket .chips button{width:48px}
   .d-pocket .words{max-width:40em;margin:10px auto 0}
 }
 
-/* 手機上的整頁：頁首拿掉，把高度還給內容 */
+${SIDE} and (max-width:759.9px){.d-pocket .song p{font-size:14px}.d-pocket .song small{font-size:13px}.d-pocket .chips{gap:5px}.d-pocket .chips button{width:46px}}
+
+/* 手機上的整頁：選單直接貼在最上緣，不留空隙，高度還給內容。大卡是滿版的，選單左右的留白跟著大卡裡的字對齊 */
 @media(max-width:820px),(max-height:500px){
-  ${PAGE}{--roof:0px;--eave:0px;scroll-padding:0 0 calc(84px + var(--under))} /* 沒有頁首，不用替它留位置 */
+  ${PAGE}{--roof:62px;--eave:62px;scroll-padding:var(--roof) 0 calc(84px + var(--under))}
+  ${PAGE} .demo{bottom:8px}
   ${PAGE} .hero{--more:38svh;--fade:46svh}
-  ${PAGE} header{display:none}
   ${PAGE} #calc div{display:block;min-height:88px;padding:16px 0 16px 68px;position:relative}
   ${PAGE} #calc dt{font-family:var(--head);font-weight:var(--bold);line-height:1.4}
   ${PAGE} #calc i{position:absolute;left:0;top:18px;width:52px;height:52px;border:2px solid var(--ink);border-radius:50%;background:var(--white);overflow:hidden}
   ${PAGE} #calc .art{width:100%;height:100%}
 }
+@media(max-width:719.9px){${PAGE}{--roof:58px;--eave:58px}}
 ${SIDE}{
-  ${PAGE}{scroll-padding:0}
+  ${PAGE}{--roof:0px;--eave:0px;scroll-padding:0} /* 橫拿時高度很珍貴，不放選單 */
+  ${PAGE} header{display:none}
+  ${PAGE} .demo{left:calc(50vw - 44px)} /* 對著盤面置中，不要蓋到右手邊的分頁列 */
   ${PAGE} :is(#about,.join){padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 }
 ${UP}{
   /* 首頁：標誌和標語留在上面，兩顆按鈕搬到拇指的位置，吉祥物從按鈕後面探頭 */
-  ${PAGE} .hero{isolation:isolate;grid-template-rows:calc(var(--screen) - 210px)}
+  ${PAGE} .hero{--screen:max(100svh,480px);isolation:isolate;grid-template-rows:calc(var(--screen) - 240px)} /* 螢幕很矮的手機也要一眼看完，最底下的「暫停動畫」才不會被切掉 */
+  @media(max-height:519.9px){${PAGE} .core p{display:none}}
   ${PAGE} .deco{z-index:-1}
   ${PAGE} .core{position:static}
   ${PAGE} .cta{position:absolute;z-index:1;inset:auto max(20px,50% - 240px) calc(var(--more) + 72px);display:grid;justify-content:stretch;gap:10px;margin:0}
   ${PAGE} :is(.cta,.join) .btn{min-height:56px;font-size:18px}
   ${PAGE} .down{display:none}
-  ${PAGE} .bot{--b:124px;right:max(36px,50% - 220px);bottom:calc(var(--more) + 150px)}
-  ${PAGE} .still{left:50%;bottom:calc(var(--more) + 16px);translate:-50% 0}
+  ${PAGE} .bot{--b:clamp(96px,100svh - 424px,124px);right:max(36px,50% - 220px);bottom:calc(var(--more) + 150px)}
+  ${PAGE} .tools{left:50%;bottom:calc(var(--more) + 16px);width:max-content;translate:-50% 0}
   /* 專案介紹：兩張對照圖放在文字旁邊，讀到「這兩張」時就看得到 */
   @media(max-width:599px){
     ${PAGE} .why{grid-template-columns:minmax(0,11fr) minmax(0,9fr);grid-template-rows:auto auto 1fr;gap:0 18px;align-items:start}
@@ -390,7 +411,7 @@ ${UP}{
     // 上一頁也走自己的過場：比共用的監聽早一步換好，它看到狀態一樣，就不會再疊一層整頁淡入
     const back = () => { const {hash} = location, i = metrics.findIndex(m => '#' + m.slug === hash); if (i >= 0 || !hash || hash === '#metrics') move({i}, ''); };
     const build = () => { view?.unmount(); view = (PHONE.matches ? phone : booth)(root, api, move); };
-    // 轉方向、拉視窗後各段高度全變了：原本停在這一區，就繼續停在這一區（電腦寬度時上面有頁首，要扣掉）
+    // 轉方向、拉視窗後各段高度全變了：原本停在這一區，就繼續停在這一區（要扣掉上面的選單）
     const top = () => root.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
     const dock = () => { docked = Math.abs(top()) < 40; };
     const stay = () => { if (docked) scrollTo({top: scrollY + top(), behavior: 'instant'}); };
@@ -399,9 +420,9 @@ ${UP}{
     root.classList.toggle('framed', FRAME); meta.content = plain + ',viewport-fit=cover'; // 少了 cover，env(safe-area-inset-*) 永遠是 0
     build(); PHONE.addEventListener('change', swap); addEventListener('scroll', dock, {passive: true}); addEventListener('resize', turn); addEventListener('popstate', back, true);
     return {
-      show: (state, was) => view.show(state, was),
+      show: (state, was) => view.show(state, was), lane: () => view.lane?.(),
       unmount() { view.unmount(); meta.content = plain; PHONE.removeEventListener('change', swap); removeEventListener('scroll', dock); removeEventListener('resize', turn); removeEventListener('popstate', back, true); },
-      ...OUTER && {reveal: () => scrollTo({top: scrollY + root.getBoundingClientRect().top, behavior: 'instant'})}, // scrollIntoView 會連外面那一頁一起捲
+      ...OUTER && {reveal: () => scrollTo({top: scrollY + top(), behavior: 'instant'})}, // scrollIntoView 會連外面那一頁一起捲
     };
   },
 });
