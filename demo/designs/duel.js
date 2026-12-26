@@ -8,6 +8,7 @@ const BASE = `
    先寫窄視窗的：由上到下是分數和雷達圖、兩個圓盤、換等級的按鈕，和閱讀順序一樣。寬的在後面 WIDE 那一段 */
 .d-duel{--clear:72px;--W:calc(100vw - 32px);--t:clamp(28px,6vw,44px);--g:10px;--b:clamp(92px,(100svh - 194px - var(--roof))/5,170px);--s:6px;--pad:clamp(18px,1.8vw,34px);
   --u:clamp(184px,46vw,470px);--n:min((var(--W) - var(--u))*.23,150px);--d:min((var(--W)/2 - 20px)/1.09,46svh);--key:clamp(44px,5.4vw,52px);overflow-x:clip}
+:root:not(:has(.demo)) .d-duel{--clear:20px} /* 72px 是留給 demo 切換列的，正式站沒有那一條，卡片就長高補滿 */
 .d-duel .in{width:var(--W);padding-block:18px clamp(48px,6vw,84px)}
 .d-duel h2{margin-bottom:16px;font-size:var(--t)}
 .d-duel .tabs{display:grid;gap:var(--g)}
@@ -278,7 +279,7 @@ for (const M of MENUS) DETAIL.add({
         : [off(c, 130, {easing: 'cubic-bezier(.1,.6,.35,1)'}), off(c, -3, {offset: .6, easing: 'ease-in-out'}), off(c, 0)], 360);
       q(`.nums .${c} span`).animate([{scale: 1}, {scale: 1, offset: .45}, {scale: 1.06, offset: .65}, {scale: 1}], 360);
     };
-    const away = () => q('.shell').getBoundingClientRect().top - parseFloat(getComputedStyle(page).getPropertyValue('--eave')) - (pinned() ? 0 : 20); // 離停好的位置還有多遠
+    const away = () => (pinned() ? q('.shell').getBoundingClientRect().top : root.parentNode.getBoundingClientRect().top + 1) - parseFloat(getComputedStyle(page).getPropertyValue('--eave')); // 離停好的位置還有多遠。多捲 1px，頁首的選單才會剛好貼齊畫面最上緣，不會留一條細縫
     const settle = (behavior = 'instant') => scrollBy({top: away(), behavior: calm.matches ? 'instant' : behavior});
     return {
       before(next, was) { // 對照從點的那張卡底下長出來
