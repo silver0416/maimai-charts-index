@@ -54,6 +54,10 @@ const BASE = `
 /* 電腦和平板：往下捲時這一排停在頁首下面，把問句蓋過去，到這個區塊結束才放開，隨時可以換指標。手機太矮，不佔這個位置 */
 @media ${STAY}{.d-duel .is-open .strip{display:block;position:sticky;z-index:2;top:var(--eave);padding-block:10px;margin-bottom:-10px;background:#fff;box-shadow:0 -2px #fff}.d-duel .is-open .card{scroll-margin-top:-10px}.d-duel .panel button{scroll-margin-top:70px}} /* 用鍵盤移過去時，不會停在這一排後面 */
 @media ${STAY} and (max-width:749.9px){.d-duel .is-open .strip{padding-bottom:0;margin-bottom:0}}
+/* 問句往上滑到這一排後面時跟著淡掉，不會看到切一半的字（選單A）。看不懂的瀏覽器就只是被蓋過去。--strip 是這一排從頁首下面算起的高度，寬畫面的寫在 MENUS */
+@media ${STAY}{@supports(animation-timeline:view()){.m-duel{--strip:74px}.m-duel .is-open .ask{animation:duel-under linear both;animation-timeline:view(block calc(var(--eave) + var(--strip)) 0px);animation-range:exit 12% exit 65%}}}
+@media ${STAY} and (max-width:749.9px){.m-duel{--strip:95px}}
+@keyframes duel-under{to{opacity:0}}
 
 /* 標題：一句問句，右邊是回到目錄 */
 .d-duel .ask{position:relative;display:grid;place-items:center;min-height:44px;padding:clamp(12px,1.9svh,22px) 52px}
@@ -191,13 +195,19 @@ const BASE = `
 }
 ::view-transition-group(.duel-box),::view-transition-group(.duel-in){animation-duration:${MS}ms;animation-timing-function:${SPRING}}
 ::view-transition-group(.duel-lit){z-index:1}
-::view-transition-group(.duel-box){z-index:2;border-radius:var(--r);background:var(--main);box-shadow:0 0 0 8px var(--next)}
+::view-transition-group(.duel-box){z-index:2}
+::view-transition-image-pair(.duel-box){background:var(--main);box-shadow:0 0 0 8px var(--next)}
 ::view-transition-group(.duel-top){z-index:3}
 /* 粉的那一半從右邊滑進來、滑出去，不和藍的淡來淡去，中間才不會變成紫色 */
-::view-transition-image-pair(.duel-grown),::view-transition-image-pair(.duel-fold){background:linear-gradient(var(--sub),var(--sub)) 100% 0/50% 100% no-repeat}
-::view-transition-image-pair(.duel-grown){animation:duel-pink .2s cubic-bezier(.2,.8,.3,1) both}
-::view-transition-image-pair(.duel-fold){animation:duel-pink .15s .07s cubic-bezier(.7,0,.8,.2) reverse both}
+::view-transition-image-pair(.duel-grown),::view-transition-image-pair(.duel-fold){background:linear-gradient(var(--sub),var(--sub)) 100% 0/50% 100% no-repeat var(--main)}
+::view-transition-image-pair(.duel-grown){animation:duel-pink .2s cubic-bezier(.2,.8,.3,1) both,duel-cut ${MS}ms ${SPRING} both}
+::view-transition-image-pair(.duel-fold){animation:duel-pink .15s .07s cubic-bezier(.7,0,.8,.2) reverse both,duel-uncut ${MS}ms ${SPRING} both}
 @keyframes duel-pink{from{background-size:0 100%}}
+/* 往下捲過的時候，對照的上半截在按鈕那一排後面。過場裡沒有「後面」，所以把那一截裁掉，不然會蓋住按鈕。-8px 是連外圈的白邊一起露出來 */
+::view-transition-group-children(.duel-grown){animation:duel-cut ${MS}ms ${SPRING} both}
+::view-transition-group-children(.duel-fold){animation:duel-uncut ${MS}ms ${SPRING} both}
+@keyframes duel-cut{from{clip-path:inset(-8px)}to{clip-path:inset(var(--duel-new,-8px) -8px -8px)}}
+@keyframes duel-uncut{from{clip-path:inset(var(--duel-old,-8px) -8px -8px)}to{clip-path:inset(-8px)}}
 ::view-transition-image-pair(.duel-box),::view-transition-group-children(.duel-box){overflow:clip;border-radius:var(--r)}
 ::view-transition-old(.duel-box),::view-transition-new(.duel-box){left:50%;translate:-50% 0;width:auto;height:auto;mix-blend-mode:normal}
 ::view-transition-old(.duel-box),::view-transition-old(.duel-lit){animation:duel-out .09s linear both} /* 整條寫完：只寫時間的話，方向會跟著外框的動畫倒過來播 */
@@ -228,10 +238,8 @@ const MENUS = [
   .m-duel{--lap:clamp(6px,(var(--fs)*1.25 + 2*var(--ap) - 44px)/2,14px)} /* 停住時和對照之間的縫。不能比關閉鈕上面的空白大，才不會蓋到它 */
   .m-duel .is-open .strip{padding-bottom:var(--lap);margin-block:-10px calc(var(--lap)*-1)}
   .m-duel .panel button{scroll-margin-top:calc(var(--m) + 14px)}
-  /* 問句往上滑到這一排後面時跟著淡掉，不會看到切一半的字。看不懂的瀏覽器就只是被蓋過去 */
-  @supports(animation-timeline:view()){.m-duel .is-open .ask{animation:duel-under linear both;animation-timeline:view(block calc(var(--eave) + 10px + var(--m) + var(--lap)) 0px);animation-range:exit 12% exit 65%}}
-}
-@keyframes duel-under{to{opacity:0}}`},
+  .m-duel{--strip:calc(10px + var(--m) + var(--lap))}
+}`},
 
   // 選到的那張卡整片打開：指標名稱直排在左上角，問句接在名稱右邊，對照放在卡片裡；其他四張收成書背
   {id: 'duel-b', name: '選單B 整張展開', form: 'tall', fade: true, css: `
@@ -288,7 +296,7 @@ for (const M of MENUS) DETAIL.add({
     const q = s => root.querySelector(s), all = s => [...root.querySelectorAll(s)], page = document.documentElement;
     const wrap = q('.in'), cards = all('.card'), levels = all('.lv button'), panel = q('.panel'), wide = matchMedia(WIDE), pause = q('.pause');
     const clips = {a: player(q('.a video'), pause), b: player(q('.b video'))};
-    let now = {i: -1, k: 0}, pair = {}, wait;
+    let now = {i: -1, k: 0}, pair = {}, wait, rise, turning = false; // rise 是換完要做的上拉，turning 是正在等換指標的過場開始
     const paint = (open, fly) => cards.forEach((c, i) => {
       const form = wide.matches ? open ? M.form : 'tall' : 'wide', pic = c.querySelector('.pic'), old = pic.firstChild; if (pic.dataset.form === form) return;
       pic.dataset.form = form; pic.innerHTML = art(i, form).replaceAll('x="-500" y="-500" width="2000" height="2000"', 'x="-60" y="-60" width="500" height="340"');
@@ -305,6 +313,7 @@ for (const M of MENUS) DETAIL.add({
       const step = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (step && cards.includes(e.target)) { e.preventDefault(); const i = (now.i + step + 5) % 5; pick(i); cards[i].focus({preventScroll: true}); }
     };
     document.addEventListener('keydown', keys);
+    const mine = e => { if (e.type !== 'keydown' || /^(Page|Home|End|ArrowUp|ArrowDown| )/.test(e.key)) rise = null; }, MINE = ['wheel', 'touchmove', 'keydown']; for (const t of MINE) addEventListener(t, mine, {passive: true});
     // 滑動條：瀏覽器自己的在手機上平常看不到、每一家也長得不一樣，所以自己畫。拖它或點它都可以；鍵盤和報讀直接用標籤，移到哪一格就捲到哪一格
     const tabs = q('.tabs'), rail = q('.rail'), thumb = rail.firstChild, strip = q('.strip'); let hold = null;
     const track = () => { const k = rail.clientWidth / tabs.scrollWidth; thumb.style.width = tabs.clientWidth * k + 'px'; thumb.style.transform = `translateX(${tabs.scrollLeft * k}px)`; };
@@ -315,7 +324,9 @@ for (const M of MENUS) DETAIL.add({
     tabs.addEventListener('scroll', track, {passive: true}); tabs.addEventListener('focusin', e => { const i = cards.indexOf(e.target); if (i >= 0 && e.target.matches(':focus-visible')) slide(i, 'smooth'); });
     const sized = new ResizeObserver(() => { if (now.i >= 0) slide(now.i, 'instant'); track(); }); sized.observe(tabs);
     const pinned = () => getComputedStyle(strip).position === 'sticky'; // 這一排往下捲時會停在頁首下面
-    const past = () => pinned() ? Math.min(0, q('.stage').getBoundingClientRect().top - strip.getBoundingClientRect().bottom) : 0; // 對照有多少捲到這一排後面
+    const cut = when => { // 對照有多少捲到這一排後面，過場要裁掉那麼多
+      const h = pinned() ? strip.getBoundingClientRect().bottom - q('.stage').getBoundingClientRect().top : 0; page.style.setProperty('--duel-' + when, (h > 0 ? h : -8) + 'px');
+    };
     const span = () => cards.forEach((c, j) => { c.style.gridColumn = M.fade && now.i >= 0 && wide.matches ? j + 1 : ''; });
     const refit = () => { paint(now.i >= 0); span(); }; wide.addEventListener('change', refit);
 
@@ -330,13 +341,14 @@ for (const M of MENUS) DETAIL.add({
     const settle = (behavior = 'instant') => scrollBy({top: away(), behavior: calm.matches ? 'instant' : behavior});
     return {
       before(next, was) { // 對照從點的那張卡底下長出來
-        if (was.i >= 0) scrollBy({top: past(), behavior: 'instant'}); // 過場拍下舊畫面之前先讓對照露出來，它才不會蓋在選單上
+        turning = was.i >= 0 && next.i >= 0 && next.i !== was.i;
+        if (was.i >= 0) { scrollTo({top: scrollY, behavior: 'instant'}); cut('old'); } // 上一次的上拉還沒跑完就先停住
         const i = next.i >= 0 ? next.i : was.i; page.classList.toggle('duel-slide', !!M.fade && next.i >= 0 && was.i >= 0); if (i < 0) return;
         page.style.setProperty('--duel-l', i * 20 + '%'); page.style.setProperty('--duel-r', (4 - i) * 20 + '%');
       },
       show({i, k}, was) {
         const open = i >= 0, old = pair, first = now.i < 0, fly = !M.fade && !!was && !calm.matches && i !== was.i; now = {i, k};
-        clearTimeout(wait); wrap.classList.toggle('swap', fly && open); wrap.classList.toggle('fresh', first);
+        clearTimeout(wait); rise = null; turning = false; wrap.classList.toggle('swap', fly && open); wrap.classList.toggle('fresh', first);
         wrap.classList.toggle('is-open', open); panel.hidden = !open; paint(open, was && !calm.matches); span();
         cards.forEach((c, j) => { c.setAttribute('aria-expanded', j === i); c.classList.toggle('was', j === was?.i); });
         if (!open) { pair = {}; if (was?.i >= 0) root.parentNode.scrollIntoView({behavior: 'instant'}); return; }
@@ -359,12 +371,16 @@ for (const M of MENUS) DETAIL.add({
         const roll = () => { wrap.classList.remove('swap'); two.forEach(c => clips[c].set(pair[c])); }; fly ? wait = setTimeout(roll, MS + 80) : roll();
         q('.plot').setAttribute('aria-label', two.map(c => `${pair[c].name}：${metrics.map((x, j) => x.name + ' ' + pair[c].v[j]).join('、')}`).join('；'));
         slide(i, first || fly ? 'instant' : 'smooth'); track();
-        if (was && (first || i !== was.i && (!M.fade || pinned()))) settle(first || fly ? 'instant' : 'smooth'); // 換指標一律回到這一區的最上端，新的問句和整張對照都看得到
+        if (first && was) settle();
+        else if (was && i !== was.i && (!M.fade || pinned())) { // 換指標：先在原地換好，再把頁面拉回看得到問句的高度。換的時候自己又滑了，就不拉
+          const turn = rise = {}; if (fly) Promise.resolve(api.still?.()).then(() => { if (rise === turn) settle('smooth'); }); else settle('smooth');
+        }
+        cut('new');
       },
-      reveal: () => now.i < 0 ? root.parentNode.scrollIntoView({behavior: 'instant'}) : settle(),
+      reveal: () => turning ? null : now.i < 0 ? root.parentNode.scrollIntoView({behavior: 'instant'}) : settle(),
       // 頁首的選單和誰一樣寬、底下會經過什麼。那一排停在頁首下面時不會經過，要從對照開始算
       lane() { const box = q('.shell').getBoundingClientRect(), {left, right, width, bottom} = box, top = now.i >= 0 && pinned() ? q('.stage').getBoundingClientRect().top : box.top; return {box, beside: false, cards: [{left, right, width, top, bottom, height: bottom - top}]}; },
-      unmount() { clearTimeout(wait); sized.disconnect(); clips.a.destroy(); clips.b.destroy(); document.removeEventListener('keydown', keys); wide.removeEventListener('change', refit); },
+      unmount() { clearTimeout(wait); rise = null; for (const t of MINE) removeEventListener(t, mine); for (const n of ['old', 'new']) page.style.removeProperty('--duel-' + n); sized.disconnect(); clips.a.destroy(); clips.b.destroy(); document.removeEventListener('keydown', keys); wide.removeEventListener('change', refit); },
     };
   },
 });

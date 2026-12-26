@@ -157,6 +157,7 @@ addEventListener('click', async e => {
   document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a, summary, [role=tab]')?.click();
 });
 const api = {metrics, radar, corner, shape, morph, art, player, html, esc, tail, calm, go, get state() { return state; },
+  still: () => moving ? moving.finished.catch(() => {}) : Promise.resolve(), // 等這一次過場真的播完（沒有過場就馬上）
   lane: () => view?.lane?.()}; // 給頁首的選單（topbar.js）：這個設計要它和誰一樣寬、底下會經過哪些卡片。onchange 是畫面換過之後要通知誰
 function use(id) {
   const next = designs.find(d => d.id === id); if (next === cur) return;
