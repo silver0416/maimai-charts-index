@@ -1,17 +1,19 @@
 // 首頁的裝飾動畫，全部畫在鋪滿首頁的一張 canvas 上，只在首頁那一屏裡運作：
-//   1. 平常：隨機冒出 tap / touch，slide 和 hold 從左上角或右上角斜切過去
+//   1. 平常：隨機冒出 tap / touch，slide 和 hold 從左上角或右上角斜切，同時最多兩顆
 //   2. 放置：隨機播一段真實譜面（idle/*.json），note 從中間飛出
 // 造型、尺寸、時間曲線取自 MaiMotionDemo 的盤面（noteShape / touch / disc / notes / DiscStage）。
 // 螢幕更新幾次就畫幾次：位置只由 requestAnimationFrame 給的時間算出來，60 到 240 Hz 的快慢都一樣。
 // 顏色只用 logo 那個 X 的粉紅和藍（--pink、--blue）。濃淡交給 CSS 的 opacity，這裡照不透明畫，重疊的 note 才不會越疊越濃。
 // 用法：const m = maidxMotion({...}); m.setEnabled(false) 可以整個關掉
 // radius 是剛好放進畫面的盤面半徑，平常的 note 照這個大小。board 是放置播放的盤面：x、y 是圓心在畫面的百分之幾；size 是圓的大小，100 剛好放進畫面，再大就會凸出去；note 是 note 的大小，100 和平常的一樣大
-window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 100}, avoid, canIdle, pick, onStart, onStop, idleMs = 15000}) => {
+window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 100}, avoid, canIdle, pick, idleMs = 8000}) => {
   /* ---------- 可以調的數字（時間都是秒） ---------- */
+  const MOST = 2;            // 平常的 note 同時最多幾顆，slide 和 hold 也算
   const FLY = .3;            // 從內圈飛到鍵位要多久：調大飛得慢，同時在畫面上的 note 也變多
   const TOUCH = .5;          // touch 從出現到合起來要多久：調大收得慢
   const FADE = .4;           // 打完之後多久淡完：調大殘影留得久
   const FOLLOW = .11;        // 捲動時 note 追上捲軸的快慢：調大更拖（.11 是 0.25 秒追到九成）
+  const HEAD = .15;          // hold 的頭停在畫面邊緣時，中心離邊緣多遠（鍵位半徑的幾倍）：小於 .12 頭會被切掉
   const NEAR = [.22, .35];   // tap、touch 的深度：捲 100px 就往下移 22～35px，每顆隨機；調大跟得多
   const FAR = [.1, .18];     // slide、hold 的深度
   const CHART = .18;         // 放置播放時整個譜面的深度
@@ -29,7 +31,7 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
   // 座標一律用盤面單位：圓心 (0, 0)、鍵位半徑 1、y 向下。引擎的像素尺寸量自半徑 480 的盤面
   const PX = 1 / 480, RING = .0852, BAND = 20.4 * PX, HELD = 23.8 * PX, RIM = 3.4 * PX, FAN = .5 / 4.8;
   const c = canvas.getContext('2d');
-  let W = 0, H = 0, R = 1, density = 0, art, unit = 1, zoom = 1, ox = 0, oy = 0; // 盤面座標 × unit ＝ 畫布像素；(ox, oy) 是圓心；note 自己的尺寸另外乘 zoom
+  let W = 0, H = 0, R = 1, density = 0, art, unit = 1, zoom = 1, ox = 0, oy = 0, still = 0; // 盤面座標 × unit ＝ 畫布像素；(ox, oy) 是圓心，still 是還沒加上捲動的 oy；note 自己的尺寸另外乘 zoom
 
   const stroke = (g, w, color) => { g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
   const fill = (g, color) => { g.fillStyle = color; g.fill('evenodd'); };
@@ -100,7 +102,7 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
   };
   let stale = true, calm, stage; // calm 是平常的 note，stage 是放置播放的（要用才準備；note 一樣大時共用同一組圖）
   const ready = () => stage ??= {...board.note === 100 ? calm : bakeAll(R * density * board.note / 100), unit: R * density * (board.size / 100), zoom: board.note / board.size};
-  const use = (set, x, y, z) => { art = set; ({unit, zoom} = set); ox = canvas.width * x; oy = (H * y + drift * z) * density; }; // 接下來用哪一組圖、圓心在畫面的幾成、深度多少
+  const use = (set, x, y, z) => { art = set; ({unit, zoom} = set); ox = canvas.width * x; still = canvas.height * y; oy = still + drift * z * density; }; // 接下來用哪一組圖、圓心在畫面的幾成、深度多少
   function resize() { // 尺寸或解析度變了才重畫這些圖
     stale = false;
     const w = canvas.clientWidth, h = canvas.clientHeight, d = min(devicePixelRatio || 1, 2) * SHRINK[level];
@@ -130,6 +132,10 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
     put(art.core, x, y, 1, 0);
   }
 
+  // 從 (x, y) 朝 (a, b) 走多遠，hold 的頭會碰到畫面邊緣。hold 都照遊戲那樣收尾：頭停住，尾巴繼續往前，身體越來越短
+  const wall = (p, d, o, size) => (((d < 0 ? HEAD * zoom * unit : size - HEAD * zoom * unit) - o) / unit - p) / d;
+  const room = (x, y, a, b) => min(wall(x, a, ox, canvas.width), wall(y, b, still, canvas.height));
+
   /* ---------- 平常的 note：t 是出現後幾秒 ---------- */
   const AMBIENT = {
     tap(o, t) { const k = out(step(t, 0, .3)); c.globalAlpha = min(k, clamp((o.life - t) / FADE)); put(art.tap, o.x, o.y, o.a, o.b, k); },
@@ -139,10 +145,10 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
       for (let k = floor(e * n + .5); k < n; k++) { const u = (k + .5) / n, s = u * o.len; c.globalAlpha = step(t, u * .35, u * .35 + .3); putArrow(o.x0 + o.a * s, o.y0 + o.b * s, o.a, o.b); }
       c.globalAlpha = step(t, 0, .3); put(art.star, o.x0 + o.a * e * o.len, o.y0 + o.b * e * o.len, o.a, o.b);
     },
-    hold(o, t) { // 整條切過去
-      const s = t / o.life * (o.len + o.size + .3) - o.size / 2 - .15; c.globalAlpha = 1;
-      putBar(art.hold, o.x0 + o.a * s, o.y0 + o.b * s, o.a, o.b, o.size);
-      for (const e of [s - o.size / 2, s + o.size / 2]) put(art.dot, o.x0 + o.a * e, o.y0 + o.b * e, 1, 0);
+    hold(o, t) { // 整條切進來，頭碰到畫面邊緣就停住；尾巴也到了才淡掉
+      const s = t * o.speed, head = min(s, o.stop), tail = min(s - o.size, o.stop), mid = (head + tail) / 2; c.globalAlpha = clamp((o.life - t) / FADE);
+      putBar(s >= o.stop && tail < o.stop ? art.held : art.hold, o.x0 + o.a * mid, o.y0 + o.b * mid, o.a, o.b, head - tail);
+      put(art.dot, o.x0 + o.a * head, o.y0 + o.b * head, 1, 0); if (tail < head) put(art.dot, o.x0 + o.a * tail, o.y0 + o.b * tail, 1, 0);
     },
   };
   let items = [], drift = 0, side = 1, nextTap = 0, nextCut = 0;
@@ -160,8 +166,19 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
     side = -side;
     const w = W / R / 2, h = H / R / 2, along = (H > W ? rand(.45, .62) : rand(.2, .33)) * 2 * w, drop = min(w, h) * 2 * rand(.38, .56);
     const ends = [[side * (w + .16), drop - h], [side * (w - along), -h - .16]]; if (random() < .5) ends.reverse();
-    const [[x0, y0], [x1, y1]] = ends, len = hypot(x1 - x0, y1 - y0), k = random() < .55 ? 'slide' : 'hold';
-    items.push({k, at, life: k === 'slide' ? 2.7 : 2.4, z: rand(...FAR), x0, y0, a: (x1 - x0) / len, b: (y1 - y0) / len, len, size: rand(.35, .7)});
+    const [[x0, y0], [x1, y1]] = ends, len = hypot(x1 - x0, y1 - y0), a = (x1 - x0) / len, b = (y1 - y0) / len, z = rand(...FAR);
+    if (random() < .55) { items.push({k: 'slide', at, life: 2.7, z, x0, y0, a, b, len}); return; }
+    use(calm, .5, .5, z);
+    const size = rand(.35, .7), stop = room(x0, y0, a, b), speed = (len + size + .3) / 2.4;
+    items.push({k: 'hold', at, life: (stop + size) / speed + FADE, z, x0, y0, a, b, size, stop, speed});
+  }
+  function spawn() { // 照時間順序補 note。滿了就等最早消失的那顆走掉，那時輪到 slide / hold 的話讓它們先
+    for (let at; (at = min(nextTap, nextCut)) <= clock;) {
+      const ends = items.map(o => o.at + o.life).filter(t => t > at);
+      if (ends.length >= MOST) { const free = min(...ends); nextCut = max(nextCut, free); nextTap = max(nextTap, free + rand(.1, .5)); }
+      else if (nextCut <= nextTap) { spawnCut(at); nextCut += rand(2.6, 4.4); }
+      else { spawnTap(at); nextTap += rand(.42, .95) * (W < 700 ? 1.6 : 1); }
+    }
   }
 
   /* ---------- 放置播放 ---------- */
@@ -185,7 +202,7 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
       return m;
     });
   }
-  function prepare(picked, {notes, paths}) {
+  function prepare({notes, paths}) {
     let prev = null;
     for (const n of notes) {
       const touch = n.x !== undefined, bare = n.k === 'slide' && !n.h;
@@ -197,15 +214,16 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
       if (prev?.t === n.t && prev.n !== n.n) { const k = (n.n - prev.n + 8) % 8, from = k < 4 ? prev.turn : n.turn; n.arc = [from, from + min(k, 8 - k) * PI / 4]; } // 同時的兩顆，沿比較短的那一側連一段弧
       prev = n;
     }
-    song = {picked, notes, paths, slides: notes.filter(n => n.k === 'slide'), pairs: notes.filter(n => n.arc), end: max(...notes.map(n => n.to))};
+    song = {notes, paths, slides: notes.filter(n => n.k === 'slide'), pairs: notes.filter(n => n.arc), end: max(...notes.map(n => n.to))};
   }
 
   const dash = [0, LOOP], SOLID = [];
   const NOTE = {
     tap(n, time) { const r = reach(n.t - time); put(art.tap, n.x * r, n.y * r, n.x, n.y, clamp((time - n.from) / GROW)); },
-    hold(n, time) { // 頭尾各自飛；按住的時候粗一點
-      const head = reach(n.t - time), tail = reach(n.e - time), r = (head + tail) / 2;
-      putBar(time >= n.t && time <= n.e ? art.held : art.hold, n.x * r, n.y * r, n.x, n.y, head - tail, clamp((time - n.from) / GROW));
+    hold(n, time) { // 頭尾各自飛；按住的時候粗一點。鍵位在畫面外的，頭停在畫面邊緣，所以按住和淡出都提早，now 就是提早後的時間
+      const stop = clamp(max(INNER, room(0, 0, n.x, n.y))), now = time + (1 - stop) / (1 - INNER) * FLY;
+      const head = min(stop, reach(n.t - time)), tail = min(stop, reach(n.e - time)), r = (head + tail) / 2; c.globalAlpha = fade(n, now);
+      putBar(now >= n.t && now <= n.e ? art.held : art.hold, n.x * r, n.y * r, n.x, n.y, head - tail, clamp((time - n.from) / GROW));
       if (tail > INNER) put(art.dot, n.x * tail, n.y * tail, 1, 0);
     },
     slide(n, time) { // 起點星星邊飛邊轉；判定後停在起點，再沿軌道滑
@@ -253,10 +271,7 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
     pace(dt);
     drift = items.length || playing ? drift + (scrollY - drift) * (1 - exp(-dt / FOLLOW)) : scrollY; // 畫面上沒東西時不用追，直接對齊
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
-    if (!playing && !nonstop) {
-      while (clock >= nextTap) { spawnTap(nextTap); nextTap += rand(.42, .95) * (W < 700 ? 1.6 : 1); }
-      while (clock >= nextCut) { spawnCut(nextCut); nextCut += rand(2.6, 4.4); }
-    }
+    if (!playing && !nonstop) spawn();
     for (let i = 0; i < items.length; i++) {
       const o = items[i], t = clock - o.at; if (t > o.life) { items.splice(i--, 1); continue; }
       use(calm, .5, .5, o.z); AMBIENT[o.k](o, t);
@@ -270,14 +285,14 @@ window.maidxMotion = ({canvas, radius, board = {x: 50, y: 50, size: 100, note: 1
   }
   function load() { // 開播前 5 秒先載好譜面；載不到就過 10 秒再試
     if (song || clock < retry || !canIdle()) return;
-    retry = clock + 10; const picked = pick();
-    fetch(picked.src).then(r => r.json()).then(d => song || prepare(picked, d)).catch(() => {});
+    retry = clock + 10;
+    fetch(pick()).then(r => r.json()).then(d => song || prepare(d)).catch(() => {});
   }
   function start() {
-    playing = true; zero = clock + GROW + FLY; onStart(song.picked); // 提早到最早那顆 note 出現之前，從空畫面開始
+    playing = true; zero = clock + GROW + FLY; // 提早到最早那顆 note 出現之前，從空畫面開始
   }
   function restart(ran = 0) { quiet = retry = clock; nextTap = clock + .3 - ran; nextCut = clock + .9 - ran; } // ran 是當作已經跑了幾秒
-  function finish() { playing = false; song = null; restart(); onStop(); }
+  function finish() { playing = false; song = null; restart(); }
 
   // 掉格就降解析度，不降更新率。每秒結算一次，連續三秒都有兩成以上的格子遲到才降一階，降了就不再升回去
   const gaps = new Float32Array(500);
