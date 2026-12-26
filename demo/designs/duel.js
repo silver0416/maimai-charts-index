@@ -315,9 +315,7 @@ for (const M of MENUS) DETAIL.add({
     tabs.addEventListener('scroll', track, {passive: true}); tabs.addEventListener('focusin', e => { const i = cards.indexOf(e.target); if (i >= 0 && e.target.matches(':focus-visible')) slide(i, 'smooth'); });
     const sized = new ResizeObserver(() => { if (now.i >= 0) slide(now.i, 'instant'); track(); }); sized.observe(tabs);
     const pinned = () => getComputedStyle(strip).position === 'sticky'; // 這一排往下捲時會停在頁首下面
-    // 對照有一部分捲到這一排後面時，換指標先捲回對照的開頭；問句已經收掉就讓它收著，不彈回去
-    const past = () => Math.min(0, q('.stage').getBoundingClientRect().top - strip.getBoundingClientRect().bottom);
-    const lift = behavior => { if (pinned() && past() < 0) scrollBy({top: past(), behavior: calm.matches ? 'instant' : behavior}); };
+    const past = () => pinned() ? Math.min(0, q('.stage').getBoundingClientRect().top - strip.getBoundingClientRect().bottom) : 0; // 對照有多少捲到這一排後面
     const span = () => cards.forEach((c, j) => { c.style.gridColumn = M.fade && now.i >= 0 && wide.matches ? j + 1 : ''; });
     const refit = () => { paint(now.i >= 0); span(); }; wide.addEventListener('change', refit);
 
@@ -332,7 +330,7 @@ for (const M of MENUS) DETAIL.add({
     const settle = (behavior = 'instant') => scrollBy({top: away(), behavior: calm.matches ? 'instant' : behavior});
     return {
       before(next, was) { // 對照從點的那張卡底下長出來
-        if (was.i >= 0) lift('instant'); // 過場拍下舊畫面之前先捲好，舊的對照才不會蓋在選單上
+        if (was.i >= 0) scrollBy({top: past(), behavior: 'instant'}); // 過場拍下舊畫面之前先讓對照露出來，它才不會蓋在選單上
         const i = next.i >= 0 ? next.i : was.i; page.classList.toggle('duel-slide', !!M.fade && next.i >= 0 && was.i >= 0); if (i < 0) return;
         page.style.setProperty('--duel-l', i * 20 + '%'); page.style.setProperty('--duel-r', (4 - i) * 20 + '%');
       },
@@ -361,7 +359,7 @@ for (const M of MENUS) DETAIL.add({
         const roll = () => { wrap.classList.remove('swap'); two.forEach(c => clips[c].set(pair[c])); }; fly ? wait = setTimeout(roll, MS + 80) : roll();
         q('.plot').setAttribute('aria-label', two.map(c => `${pair[c].name}：${metrics.map((x, j) => x.name + ' ' + pair[c].v[j]).join('、')}`).join('；'));
         slide(i, first || fly ? 'instant' : 'smooth'); track();
-        if (first && was) settle(); else if (was && i !== was.i) lift('smooth');
+        if (was && (first || i !== was.i && (!M.fade || pinned()))) settle(first || fly ? 'instant' : 'smooth'); // 換指標一律回到這一區的最上端，新的問句和整張對照都看得到
       },
       reveal: () => now.i < 0 ? root.parentNode.scrollIntoView({behavior: 'instant'}) : settle(),
       // 頁首的選單和誰一樣寬、底下會經過什麼。那一排停在頁首下面時不會經過，要從對照開始算
